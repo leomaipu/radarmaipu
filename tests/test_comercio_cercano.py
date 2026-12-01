@@ -79,18 +79,25 @@ def test_sin_verificar_la_codificacion_sii_el_rubro_sale_solo_de_las_palabras():
     # Los más frecuentes del catastro (muestra del 2026-12-01)
     ("472101", "almacen"), ("561000", "comida"), ("960200", "belleza"), ("453000", "vehiculos"),
     ("452002", "vehiculos"), ("702000", "oficina"), ("829900", "oficina"), ("869091", "salud"),
-    ("862022", "salud"), ("107100", "industria"), ("477201", "salud"), ("477102", "vestuario"),
+    ("862022", "salud"), ("107100", "almacen"), ("477201", "salud"), ("477102", "vestuario"), ("433000", "hogar"),
+    ("471990", "comercio"), ("477391", "comercio"), ("492300", "comercio"), ("960909", "comercio"),
 ])
 def test_codigos_reales_del_catastro(cod, familia):
     assert CFG["sii_verificado"] is True
     assert CLAS.familia("SIN PALABRAS CLAVE", cod, "Comerciales") == familia
 
 
+def test_las_palabras_de_la_actividad_mandan_sobre_codigos_antiguos():
+    """552010 era 'restaurante' en la codificación antigua (CIIU3); con el prefijo 55 caería en alojamiento."""
+    assert CLAS.familia("RESTAURANT", "552010", "Comerciales") == "comida"
+    assert CLAS.familia("ALMACEN DE ABARROTES", "521111", "Comerciales") == "almacen"
+
+
 @pytest.mark.parametrize("valor, esperado", [
     ("15/03/2015", "2015-03-15"), ("5-3-2015", "2015-03-05"), ("2015-03-15", "2015-03-15"),
     ("20150315", "2015-03-15"), (20150315, "2015-03-15"), (1426377600000, "2015-03-15"),
     ("1426377600000", "2015-03-15"), ('="01/07/2007"', "2007-07-01"), ('="30/08/2012"', "2012-08-30"),
-    (' = "01/01/1989" ', "1989-01-01"), ('="13/30/2012"', None), ("", None), (None, None), ("31/02/2015", None), ("01/01/1850", None),
+    (' = "01/01/1989" ', "1989-01-01"), ('="13/30/2012"', None), ('"=""01/07/2007"""', "2007-07-01"), ("", None), (None, None), ("31/02/2015", None), ("01/01/1850", None),
     ("01/01/2999", None), ("hola", None), (True, None),
 ])
 def test_fecha_de_inicio(valor, esperado):
@@ -98,7 +105,7 @@ def test_fecha_de_inicio(valor, esperado):
 
 
 @pytest.mark.parametrize("valor, esperado", [
-    (561000, "561000"), (561000.0, "561000"), ("561000", "561000"), ("62101", "62101"), ("479100.0", "479100"),
+    (561000, "561000"), (561000.0, "561000"), ("561000", "561000"), ("62101", None), ("479100.0", "479100"),
     ("1", None), (1, None), (" 4722 ", None),
     (None, None), ("", None), ("56-10", None), (True, None), ("123456789", None),
 ])

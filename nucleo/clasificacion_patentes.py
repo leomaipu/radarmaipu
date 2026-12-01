@@ -1,7 +1,7 @@
 """Clasificación de patentes para 'Comercio cercano': categoría (tipo de patente) y familia (rubro aproximado).
 
-Reglas en config/prc/comercio_cercano.json. La familia sale del código SII cuando calza con algún prefijo (el más
-largo gana) y, si no, de palabras en la actividad, que es texto libre. Es una aproximación para dibujar el mapa:
+Reglas en config/prc/comercio_cercano.json. La familia sale de las palabras de la actividad (texto libre) y, si
+ninguna calza, del código SII por prefijo (el más largo gana). Es una aproximación para dibujar el mapa:
 no clasifica legalmente a nadie.
 """
 from __future__ import annotations
@@ -46,13 +46,15 @@ class Clasificador:
     def familia(self, actividad: str | None, cod_sii: str | None, capa: str | None = None) -> str:
         if capa in self.cfg.get("familia_por_capa", {}):
             return self.cfg["familia_por_capa"][capa]
+        # La actividad (texto declarado) manda; el código SII completa cuando las palabras no bastan. Así, un código
+        # antiguo (CIIU3, p. ej. 552010 restaurante) no fuerza un rubro equivocado si la actividad lo dice.
+        for f in self.cfg["familias"]:
+            if contiene(actividad, f["palabras"]):
+                return f["codigo"]
         if cod_sii:
             for prefijo, codigo in self._prefijos:
                 if cod_sii.startswith(prefijo):
                     return codigo
-        for f in self.cfg["familias"]:
-            if contiene(actividad, f["palabras"]):
-                return f["codigo"]
         return self.cfg["familia_por_defecto"]["codigo"]
 
     def validar(self) -> list[str]:

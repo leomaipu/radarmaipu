@@ -126,8 +126,8 @@
       "icono": "i-r-canasta",
       "sii": [
         "4711",
-        "4719",
-        "472"
+        "472",
+        "1071"
       ],
       "palabras": [
         "ALMACEN",
@@ -179,7 +179,6 @@
       "nombre": "Mascotas y plantas",
       "icono": "i-r-huella",
       "sii": [
-        "4776",
         "75"
       ],
       "palabras": [
@@ -264,7 +263,8 @@
         "4752",
         "4753",
         "4759",
-        "4663"
+        "4663",
+        "43"
       ],
       "palabras": [
         "FERRETER",
@@ -428,9 +428,9 @@
   "familia_por_capa": {
     "Alcoholes": "alcohol"
   },
-  "_nota_familias": "Se elige la familia cuyo prefijo SII calza (el más largo gana) y, si el código no calza o no existe, la primera cuyas palabras aparecen en la actividad. Prefijos según CIIU4.CL 2012.",
+  "_nota_familias": "Primero las palabras de la actividad (la primera familia cuyas palabras aparecen); si ninguna calza, el prefijo SII más largo. Prefijos CIIU4.CL 2012 (1071 panaderías → almacén; 4719 queda sin familia: tiendas no especializadas sin predominio de alimentos).",
   "sii_verificado": true,
-  "_nota_sii_verificado": "Verificado el 2026-12-01 con los 25 códigos más frecuentes del catastro (472101, 561000, 960200, 492300, 453000, 702000, 869091…): siguen la codificación CIIU4.CL de 6 dígitos que usa el SII desde 2018. El rubro de cada ícono sale del código cuando calza con un prefijo y, si no, de las palabras de la actividad.",
+  "_nota_sii_verificado": "Verificado el 2026-12-01 con los 25 códigos más frecuentes del catastro (unas 5.800 patentes): los de 6 dígitos siguen CIIU4.CL. La cola puede traer códigos antiguos (CIIU3); por eso el código solo completa cuando las palabras de la actividad no bastan. Códigos que no tienen 6 dígitos se descartan.",
   "antiguedad": {
     "_nota": "Antigüedad del rubro a nivel de comuna (no por radio: un radio móvil permitiría aislar un negocio). Se muestra en tramos, con un mínimo de patentes y sin microempresas familiares ni ambulantes (personas naturales). Formato de fecha_inic verificado el 2026-12-01 (dd/mm/aaaa envuelto como =\"…\"). Muchas fechas son 01/01 o 01/07: la precisión real es semestral, suficiente para tramos.",
     "fecha_verificada": true,
