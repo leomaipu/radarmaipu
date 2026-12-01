@@ -14,11 +14,14 @@ _FECHA_YMD = re.compile(r"^(\d{4})-?(\d{2})-?(\d{2})")
 
 
 def fecha_iso(valor) -> str | None:
-    """Fecha de inicio de la patente en formato ISO. Acepta dd/mm/aaaa (formato chileno; PENDIENTE confirmar con
-    una muestra real que no sea mm/dd), dd-mm-aaaa, aaaa-mm-dd, aaaammdd y milisegundos de época (fechas de
-    ArcGIS, como número o como texto). Devuelve None si no es una fecha plausible."""
+    """Fecha de inicio de la patente en formato ISO. Acepta dd/mm/aaaa (confirmado con la muestra del GIS del
+    2026-12-01: hay valores como 30/08/2012), también envuelta como fórmula de planilla ='"01/07/2007"' tal como
+    la publica el GIS, dd-mm-aaaa, aaaa-mm-dd, aaaammdd y milisegundos de época (como número o como texto).
+    Devuelve None si no es una fecha plausible."""
     if valor is None or valor == "" or isinstance(valor, bool):
         return None
+    if isinstance(valor, str):
+        valor = valor.strip().lstrip("=").strip().strip('"').strip("'").strip()
     if isinstance(valor, str) and valor.strip().lstrip("-").isdigit() and len(valor.strip()) >= 11:
         valor = int(valor.strip())  # milisegundos de época escritos como texto
     try:
@@ -48,7 +51,9 @@ def codigo_sii(valor) -> str | None:
     texto = str(int(valor)) if isinstance(valor, float) and valor.is_integer() else str(valor).strip()
     if texto.endswith(".0") and texto[:-2].isdigit():  # "479100.0": número guardado como texto
         texto = texto[:-2]
-    return texto if texto.isdigit() and 1 <= len(texto) <= 8 else None
+    # El SII usa códigos de 6 dígitos (CIIU4.CL); se aceptan 5 por si se perdió un cero inicial al guardarlo como
+    # número. Valores como "1" (1.167 patentes en la muestra del 2026-12-01) son marcadores, no códigos.
+    return texto if texto.isdigit() and 5 <= len(texto) <= 6 else None
 
 
 def normalize_calle(feature: dict) -> dict | None:
