@@ -180,6 +180,9 @@ def test_antiguedad_del_rubro_en_la_comuna_y_periodo(barrio, monkeypatch):
     r = comercio.resumen(LON, LAT, {"palabras_actividad": ["CONFITE"]}, 300, "confites_bebidas", hoy=date(2026, 12, 1))
     # Toda la comuna (no el radio), sin las 5 MEF: 10 confiterías de 2016 + 1 de 2010 -> más de 10 años
     assert r["antiguedad_rubro"] == {"texto": "más de 10 años", "n": 11}
+    monkeypatch.setattr(api_views, "cliente_gis", lambda: gis_falso(vias=[via_a(25)]))
+    html = Client().get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "confites_bebidas"}).content.decode()
+    assert "antigüedad típica (mediana) de los negocios de este rubro está en el tramo <strong>más de 10 años</strong>" in html
     # Mover el punto no cambia el dato: no permite aislar a un negocio
     lejos = comercio.resumen(LON + 0.05, LAT, {"palabras_actividad": ["CONFITE"]}, 300, "confites_bebidas", hoy=date(2026, 12, 1))
     assert lejos["antiguedad_rubro"] == r["antiguedad_rubro"]

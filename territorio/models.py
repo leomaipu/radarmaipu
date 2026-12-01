@@ -90,7 +90,7 @@ class CargaGIS(models.Model):
     def version_vigente(cls) -> str:
         """Identifica la última carga terminada (cualquier fase 'lista…'): cambia con cada carga del GIS y sirve
         para invalidar cachés y reconstruir el buscador en todos los procesos."""
-        ultima = (cls.objects.filter(fase__startswith="lista").order_by("-fin", "-id")
+        ultima = (cls.objects.filter(fase__startswith="lista").order_by("-id")
                   .values_list("id", flat=True).first())
         return str(ultima or 0)
 

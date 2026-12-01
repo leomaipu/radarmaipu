@@ -528,6 +528,7 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .filtro[aria-pressed="false"] .filtro__oculto { display: inline; }
 .filtro:focus-visible { box-shadow: var(--foco); outline: none; }
 .filtro__marca { width: 24px; height: 24px; border-width: 2px; box-shadow: none; }
+.filtro__marca.marca--exento { border: 3px double var(--azul); }
 .filtro__n { font-weight: 700; font-variant-numeric: tabular-nums; }
 .iconos-rubro { margin: 0 0 12px; }
 .iconos-rubro summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; color: var(--violeta); }

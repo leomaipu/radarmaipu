@@ -81,7 +81,7 @@
       {% if c.similares is not None %}<div class="cifra cifra--mag"><span class="cifra__valor" data-contar="{{ c.similares }}">{{ c.similares }}</span><span class="cifra__texto">de rubro similar</span></div>{% endif %}
     </div>
     {% if c.antiguedad_rubro %}
-    <p class="antiguedad"><svg aria-hidden="true"><use href="#i-cond"/></svg><span>En Maipú, la mitad de los negocios de este rubro lleva <strong>{{ c.antiguedad_rubro.texto }}</strong> funcionando o más. <span class="sutil">(Según {{ c.antiguedad_rubro.n }} patentes de toda la comuna, sin microempresas familiares.)</span></span></p>
+    <p class="antiguedad"><svg aria-hidden="true"><use href="#i-cond"/></svg><span>En Maipú, la antigüedad típica (mediana) de los negocios de este rubro está en el tramo <strong>{{ c.antiguedad_rubro.texto }}</strong>. <span class="sutil">(Según {{ c.antiguedad_rubro.n }} patentes de toda la comuna, sin microempresas familiares.)</span></span></p>
     {% endif %}
 
     {% if c.categorias %}
