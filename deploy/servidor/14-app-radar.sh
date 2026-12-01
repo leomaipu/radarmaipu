@@ -27,6 +27,8 @@
 #   La imagen es obligatoria y debe ir fijada por versión y digest (revisar la última estable en hub.docker.com):
 #      sudo RADAR_OLLAMA=si RADAR_OLLAMA_IMG=ollama/ollama:X.Y.Z@sha256:<digest> bash 14-app-radar.sh <tar.gz>
 #      Opcionales: RADAR_OLLAMA_MODELO=paraphrase-multilingual   RADAR_OLLAMA_MEM=1g   RADAR_OLLAMA_CPUS=1
+#                  RADAR_OLLAMA_KEEP_ALIVE=5m (en modo sombra el modelo se descarga de la RAM a los 5 min sin uso;
+#                  al activar el modo semántico, usar -1 para que quede cargado)
 #   Llega en modo sombra (config/prc/buscador_giros.json, semantico.activo=false): los vecinos siguen con el
 #   buscador léxico hasta calibrar. Límites de memoria y CPU para no afectar a las demás apps de la VM.
 #   Antes de abrirlo a vecinos: calibrar los umbrales (el script imprime la calibración) y fijarlos en
@@ -54,6 +56,7 @@ IMG_OLLAMA="${RADAR_OLLAMA_IMG:-}"   # obligatoria con RADAR_OLLAMA=si: ollama/o
 MODELO_OLLAMA="${RADAR_OLLAMA_MODELO:-paraphrase-multilingual}"
 MEM_OLLAMA="${RADAR_OLLAMA_MEM:-1g}"
 CPUS_OLLAMA="${RADAR_OLLAMA_CPUS:-1}"
+KEEP_ALIVE_OLLAMA="${RADAR_OLLAMA_KEEP_ALIVE:-5m}"
 GUNICORN_WORKERS="${GUNICORN_WORKERS:-2}"   # VM de 3,8 GB: ~150 MB la app, ~40 MB la base
 GUNICORN_THREADS="${GUNICORN_THREADS:-2}"
 MAXCONN=$(( GUNICORN_WORKERS * GUNICORN_THREADS ))
@@ -81,11 +84,15 @@ fi
 [[ "$MODELO_OLLAMA" =~ ^[a-z0-9][a-z0-9._-]*(:[a-z0-9._-]+)?$ ]] || { echo "RADAR_OLLAMA_MODELO inválido"; exit 1; }
 [[ "$MEM_OLLAMA" =~ ^[0-9]+[mg]$ ]] || { echo "RADAR_OLLAMA_MEM inválido (p. ej. 1g)"; exit 1; }
 [[ "$CPUS_OLLAMA" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "RADAR_OLLAMA_CPUS inválido (p. ej. 1 o 0.5)"; exit 1; }
-if [[ $RADAR_OLLAMA == si && -z "$(docker ps -q -f name=^maipu-${APP}-ollama\$)" ]]; then  # solo la 1.ª vez
+[[ "$KEEP_ALIVE_OLLAMA" =~ ^(-1|[0-9]+[smh])$ ]] || { echo "RADAR_OLLAMA_KEEP_ALIVE inválido (5m, 1h o -1)"; exit 1; }
+if [[ $RADAR_OLLAMA == si ]] && ! docker inspect "maipu-${APP}-ollama" >/dev/null 2>&1; then  # solo la 1.ª vez
+  MEM_MB=${MEM_OLLAMA%[mg]}; [[ $MEM_OLLAMA == *g ]] && MEM_MB=$((MEM_MB * 1024))
+  NECESARIA_MB=$((MEM_MB + 512))
   LIBRE_MB=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
-  if (( LIBRE_MB < 1500 )); then
-    echo "Solo hay ${LIBRE_MB} MB de memoria disponible: Ollama necesita ~1 GB y dejaría la VM sin margen."
-    echo "Libera memoria o usa RADAR_OLLAMA_FORZAR=si para continuar igual."; [[ "${RADAR_OLLAMA_FORZAR:-no}" == si ]] || exit 1
+  DISCO_MB=$(df -Pm /var/lib/docker 2>/dev/null | awk 'NR==2 {print $4}')
+  if (( LIBRE_MB < NECESARIA_MB )) || (( ${DISCO_MB:-0} < 5120 )); then
+    echo "Ollama necesita ${NECESARIA_MB} MB de RAM disponible y 5 GB de disco; hay ${LIBRE_MB} MB y ${DISCO_MB:-?} MB."
+    echo "Libera recursos o usa RADAR_OLLAMA_FORZAR=si para continuar igual."; [[ "${RADAR_OLLAMA_FORZAR:-no}" == si ]] || exit 1
   fi
 fi
 
@@ -203,7 +210,7 @@ if [[ $RADAR_OLLAMA == si ]]; then
       OLLAMA_HOST: "0.0.0.0:11434"
       OLLAMA_MODELS: /modelos
       HOME: /tmp
-      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_KEEP_ALIVE: "${KEEP_ALIVE_OLLAMA}"
       OLLAMA_NUM_PARALLEL: "1"
       OLLAMA_MAX_LOADED_MODELS: "1"
       OLLAMA_NOPRUNE: "1"
@@ -319,7 +326,7 @@ if [[ $RADAR_OLLAMA == si ]]; then
     echo "   Descargando el modelo $MODELO_OLLAMA (una vez)"
     TMP_OLL="maipu-${APP}-ollama-descarga-$$"
     docker run -d --rm --name "$TMP_OLL" --network maipu-apps -u 10002:10002 --cap-drop ALL --read-only \
-      --memory "$MEM_OLLAMA" --cpus "$CPUS_OLLAMA" --pids-limit 200 --security-opt no-new-privileges:true \
+      --memory "$MEM_OLLAMA" --memory-swap "$MEM_OLLAMA" --cpus "$CPUS_OLLAMA" --pids-limit 200 --security-opt no-new-privileges:true \
       -e HOME=/tmp -e OLLAMA_MODELS=/modelos --tmpfs /tmp:size=64m \
       -v "$DATOS_OLLAMA:/modelos" "$IMG_OLLAMA" serve >/dev/null
     for i in {1..20}; do docker exec "$TMP_OLL" ollama list >/dev/null 2>&1 && break; sleep 1; done
