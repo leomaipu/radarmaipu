@@ -35,7 +35,7 @@ Advertencias:
 
 Medido con `paraphrase-multilingual` en Ollama 0.40.17, con 1 CPU. Latencia por consulta: p50 ~100 ms y p95 ~140 ms.
 
-| Peso semántico / umbral | Desarrollo top1 / top3 | Prueba top1 / top3 | Frases sin giro rechazadas (desarrollo / prueba) |
+| Peso semántico / umbral | Desarrollo top1 / top3 (49 frases, con las copiadas como ejemplos) | Prueba top1 / top3 | Frases sin giro rechazadas (desarrollo / prueba) |
 |---|---|---|---|
 | 0,5 / 0,40 | 93,9 / 100 | 69,4 / 75,5 | 2 de 2 / 1 de 1 |
 | 0,6 / 0,40 | 93,9 / 100 | 69,4 / 85,7 | 2 de 2 / 1 de 1 |
@@ -45,8 +45,8 @@ Medido con `paraphrase-multilingual` en Ollama 0.40.17, con 1 CPU. Latencia por 
 | Léxico | 93,8 / 100 | 53,1 / 63,3 | — |
 
 - Se mantienen los valores del prototipo (0,7 / 0,3 / 0,45). Se fijaron antes de mirar el conjunto "prueba", así que su resultado ahí es el menos sesgado de la tabla.
-- Los valores más bajos ganan en desarrollo (el conjunto usado para ajustar) y pierden en prueba: es sobreajuste.
-- Costo: con 0,7 / 0,45, "lentes ópticos" o "tatuajes" (frases sin giro en Radar) recibe una sugerencia. Son 2 frases y el vecino igual confirma el giro.
+- Los valores más bajos ganan en desarrollo (el conjunto usado para ajustar) y pierden en prueba. Es compatible con sobreajuste, aunque las diferencias son de 2 a 4 frases de 49.
+- Costo: con 0,7 / 0,45, una de las dos frases de desarrollo sin giro en Radar ("lentes ópticos", "tatuajes") recibe una sugerencia; la medición no registró cuál. El vecino igual confirma el giro.
 - Una paráfrasis sin palabras en común con el giro aparece desde coseno 0,45 / 0,7 ≈ 0,64.
 - Después de esta comparación el conjunto "prueba" ya no es ciego. La medición definitiva sigue pendiente: hace falta un conjunto escrito por Rentas.
 
@@ -69,7 +69,7 @@ Medido con `paraphrase-multilingual` en Ollama 0.40.17, con 1 CPU. Latencia por 
    ```
    - Límites: 1 GB de RAM sin swap y 1 CPU (`RADAR_OLLAMA_MEM`, `RADAR_OLLAMA_CPUS`).
    - La primera vez, el script se detiene si la VM tiene menos de RAM disponible que el límite + 512 MB, o menos de 5 GB de disco (se puede forzar con `RADAR_OLLAMA_FORZAR=si`).
-   - En modo sombra el modelo sale de la RAM a los 5 minutos sin uso (`RADAR_OLLAMA_KEEP_ALIVE=5m`). Al activar el semántico, redesplegar con `RADAR_OLLAMA_KEEP_ALIVE=-1` (ver "Activar para los vecinos").
+   - En modo sombra el modelo sale de la RAM a los 5 minutos sin uso (`RADAR_OLLAMA_KEEP_ALIVE=5m`). Con `semantico.activo=true` el script usa `-1` por defecto (ver "Activar para los vecinos").
    - Conviene desplegar fuera de horario: medir y calibrar ocupa 1 CPU durante decenas de segundos.
    - El modelo (`paraphrase-multilingual`, Apache 2.0, ~0,6 GB) se descarga una sola vez.
 3. Llega en **modo sombra** (`semantico.activo=false`): los vecinos siguen con el modo léxico. El script imprime la medición y la tabla de calibración, que usan Ollama.
@@ -88,11 +88,11 @@ Con el modelo fuera de la RAM, la primera búsqueda tarda en cargarlo y, mientra
    free -h          # con Ollama cargado (~0,9 GiB): "available" >= (RADAR_OLLAMA_MEM − 0,9 GiB) + 512 MB; con 1280m, ~0,9 GiB
    df -h /          # al menos 2 GB libres
    ```
-2. Desplegar con el modelo siempre cargado:
+2. Desplegar. Con `semantico.activo=true` en el paquete, el script usa por defecto `RADAR_OLLAMA_KEEP_ALIVE=-1` (modelo siempre cargado) y `RADAR_OLLAMA_MEM=1280m`:
    ```bash
-   sudo RADAR_OLLAMA=si RADAR_OLLAMA_IMG='<la misma imagen fijada>' RADAR_OLLAMA_KEEP_ALIVE=-1 RADAR_OLLAMA_MEM=1280m bash 14-app-radar.sh <paquete>
+   sudo RADAR_OLLAMA=si RADAR_OLLAMA_IMG='<la misma imagen fijada>' bash 14-app-radar.sh <paquete>
    ```
-   `RADAR_OLLAMA_MEM` es un tope, no una reserva: Ollama sigue usando ~0,9 GiB. Subirlo a 1536m si `free` lo permite.
+   `RADAR_OLLAMA_MEM` es un tope, no una reserva: Ollama sigue usando ~0,9 GiB. Se puede subir a 1536m si `free` lo permite. Si se fija otro `RADAR_OLLAMA_KEEP_ALIVE`, el script avisa.
 3. Después de desplegar:
    ```bash
    sudo docker stats --no-stream maipu-radar-ollama        # uso bajo el tope, idealmente < 85 %
@@ -100,10 +100,13 @@ Con el modelo fuera de la RAM, la primera búsqueda tarda en cargarlo y, mientra
    sudo docker inspect --format '{{.State.OOMKilled}}' maipu-radar-ollama                        # false
    sudo dmesg -T | grep -i "killed process" | tail -3   # el kernel mata al proceso que carga el modelo sin reiniciar el contenedor
    ```
-4. Probar una búsqueda en frío, apenas termina el despliegue:
+4. Probar una búsqueda en frío, apenas termina el despliegue. Va dentro del contenedor, contra la app, porque HAProxy rechaza (403) las consultas que no vienen de IP autorizadas, incluido el propio servidor:
    ```bash
-   curl -s -X POST https://radar.maiproject.cl/api/giros/sugerir -H 'Content-Type: application/json' \
-        -d '{"q":"bencinera"}' -w '  %{time_total}s\n'
+   sudo docker exec maipu-radar python -c "
+   import http.client, json, time
+   c = http.client.HTTPConnection('127.0.0.1', 8000, timeout=10); t = time.time()
+   c.request('POST', '/api/giros/sugerir', json.dumps({'q': 'bencinera'}), {'Host': 'localhost', 'Content-Type': 'application/json'})
+   r = json.loads(c.getresponse().read()); print(r['modo'], [s['codigo'] for s in r['sugerencias']], round(time.time() - t, 2), 's')"
    ```
-   Los primeros segundos puede responder `"modo":"lexico"` mientras cada proceso arma su índice. Al minuto debe responder `"modo":"semantico"` en menos de 1 s. Repetirlo al día siguiente, sin haber usado el sitio: con `KEEP_ALIVE=-1` debe seguir en modo semántico y sin demora.
-5. Vigilar unos días `docker stats` y el swap de la VM (`free -h`). Si Ollama se acerca al tope o la VM empieza a usar más swap, volver a modo sombra: PR con `activo=false` o redesplegar sin `RADAR_OLLAMA=si`.
+   Los primeros segundos puede responder `lexico` mientras cada proceso arma su índice. Al minuto debe responder `semantico` en menos de 1 s (repetirlo un par de veces: cada proceso de la app arma su propio índice). Repetirlo al día siguiente, sin haber usado el sitio: con `KEEP_ALIVE=-1` debe seguir en `semantico` y sin demora.
+5. Vigilar unos días `docker stats`, el swap de la VM (`free -h`) y la paginación (`vmstat 5 5`: columnas `si`/`so` cercanas a 0). Con el modelo siempre cargado, las demás apps tienen ~0,9 GiB menos. Si Ollama se acerca al tope o la VM empieza a usar más swap, volver a modo sombra: PR con `activo=false` o redesplegar sin `RADAR_OLLAMA=si`.
