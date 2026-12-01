@@ -13,7 +13,8 @@
   const panelLateral = () => esEscritorio() || matchMedia("(orientation: landscape) and (max-height: 520px)").matches;
   const reducirMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const estado = { lat: null, lon: null, dir: null, giro: null, escala: "", frente: "", regimen: "", paso: 1 };
+  const estado = { lat: null, lon: null, dir: null, giro: null, escala: "", frente: "", regimen: "", paso: 1,
+                   categorias: null };  // categorías de patente visibles en el mapa (elección del vecino, se conserva)
 
   /* ——— Mapa ——— */
   const LIMITES = L.latLngBounds([-33.60, -70.86], [-33.43, -70.69]);
@@ -34,17 +35,20 @@
   mapa.attributionControl.setPrefix(false);
 
   let capaPRC = null;
-  // Dos grupos: el de rubro similar (magenta) nunca se mezcla con el resto (violeta).
-  const grupoComercio = (similar) => L.markerClusterGroup({
-    showCoverageOnHover: false, maxClusterRadius: 44, spiderfyOnMaxZoom: true,
+  // Un solo grupo (no se superponen dos capas de grupos). Un grupo con negocios de rubro similar lleva borde
+  // magenta y cuántos hay. Nunca menos de 44 px: se tocan con el dedo en tablet.
+  // Grupos y marcas fuera del orden de tabulación: la alternativa accesible es la lista del informe.
+  if (L.MarkerCluster) L.MarkerCluster.mergeOptions({ keyboard: false });
+  const capaComercio = L.markerClusterGroup({
+    showCoverageOnHover: false, maxClusterRadius: 80, spiderfyOnMaxZoom: true, spiderfyDistanceMultiplier: 1.8,
     iconCreateFunction: (c) => {
       const n = c.getChildCount();
-      const t = n < 10 ? 34 : n < 100 ? 42 : 50;
-      return L.divIcon({ html: `<span>${n}</span>`, className: `cluster-radar${similar ? " cluster-radar--similar" : ""}`, iconSize: [t, t] });
+      const sim = c.getAllChildMarkers().filter((m) => m.options.similar).length;
+      const t = n < 10 ? 44 : n < 100 ? 48 : 54;
+      const extra = sim ? `<i class="cluster-radar__similar" aria-hidden="true">${sim}</i>` : "";
+      return L.divIcon({ html: `<span>${n}</span>${extra}`, className: `cluster-radar${sim ? " cluster-radar--similar" : ""}`, iconSize: [t, t] });
     },
   }).addTo(mapa);
-  const capaComercio = grupoComercio(false);
-  const capaSimilares = grupoComercio(true);
 
   const iconoRadar = L.divIcon({
     className: "", iconSize: [22, 22], iconAnchor: [11, 11],
@@ -180,7 +184,9 @@
         d.disabled = !puedeIr(k);
       });
       cuerpo.scrollTop = 0;
-      if (!panelLateral()) altura(n === 2 ? "alta" : "media");
+      if (!panelLateral()) altura("media");
+      // Las marcas del informe solo están en el paso 3: fuera de él no deben estorbar al elegir el lugar.
+      if (n === 3 && informeVigente()) dibujarComercio(); else limpiarComercio();
       if (foco) {
         const destino = n === 3 ? $("#informe") || $("#resultado") : $(`#paso-${n} .titulo`);
         if (destino) { destino.setAttribute("tabindex", "-1"); destino.focus({ preventScroll: true }); }
@@ -192,10 +198,15 @@
       [t.ready, t.finished, t.updateCallbackDone].forEach((p) => p.catch(() => {}));
     } else cambiar();
   }
+  // Orden: 1 qué quieres vender (giro), 2 dónde (punto), 3 resultado.
   function puedeIr(k) {
     if (k === 1) return true;
-    if (k === 2) return estado.lat !== null;
+    if (k === 2) return !!estado.giro;
     return estado.lat !== null && !!estado.giro && informeVigente();
+  }
+  function actualizarAcciones() {
+    $("#btn-a-lugar").disabled = !estado.giro;
+    $("#btn-simular").disabled = !(estado.giro && estado.lat !== null);
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-ir]");
@@ -219,7 +230,7 @@
     irA(puedeIr(n) ? n : n === 3 && puedeIr(2) ? 2 : 1, { historial: false });
   });
 
-  /* ——— Paso 1: ubicación ——— */
+  /* ——— Paso 2: ubicación ——— */
   async function elegirPunto(lat, lon, dir = null, { centrar = true } = {}) {
     if (!LIMITES.contains([lat, lon])) {
       avisar("Ese punto está fuera de Maipú. Elige un lugar dentro de la comuna.");
@@ -229,9 +240,9 @@
     if (marcador) marcador.setLatLng([lat, lon]); else marcador = L.marker([lat, lon], { icon: iconoRadar, keyboard: false, interactive: false, pane: "radar" }).addTo(mapa);
     if (centrar) centrarEn([lat, lon]);
     $("#elegido").hidden = false;
-    $("#paso-1").classList.add("con-punto");
+    $("#paso-2").classList.add("con-punto");
     $("#elegido-sub").textContent = `${estado.lat.toFixed(5)}, ${estado.lon.toFixed(5)}`;
-    $("#btn-a-paso-2").disabled = false;
+    actualizarAcciones();
     if (dir) mostrarDireccion(dir); else { mostrarDireccion("Buscando la dirección…"); direccionInversa(lat, lon); }
     cambioDeConsulta();
     if (estado.giro && estado.paso === 3 && !restaurando) simular();
@@ -239,7 +250,6 @@
   function mostrarDireccion(texto) {
     estado.dir = texto;
     $("#elegido-dir").textContent = texto;
-    $("#paso2-lugar").textContent = texto && !texto.endsWith("…") ? `En ${texto}` : "";
     // La dirección puede llegar después del informe (restaurar desde la URL): actualizar la ficha también.
     const ficha = $("#informe [data-ficha-direccion]");
     if (ficha && texto && !texto.endsWith("…")) { $("span", ficha).textContent = texto; ficha.hidden = false; }
@@ -252,17 +262,42 @@
       mostrarDireccion(d && d.direccion ? bonita(d.direccion.direccion) : "Punto elegido en el mapa");
     } catch { mostrarDireccion("Punto elegido en el mapa"); }
   }
+  // Un toque que solo cierra un globo abierto no mueve el punto (Leaflet cierra el globo en 'preclick').
+  let globoAbierto = false, cerroGlobo = false, avisoLugarAntes = false;
+  mapa.on("popupopen", () => (globoAbierto = true));
+  mapa.on("preclick", () => { cerroGlobo = globoAbierto; });
+  mapa.on("popupclose", () => (globoAbierto = false));
   mapa.on("click", (e) => {
+    if (cerroGlobo) { cerroGlobo = false; return; }
+    const cerca = marcaCercana(e.containerPoint);
+    if (cerca) { abrirMarca(cerca); return; }
+    if (estado.paso === 3 && informeVigente()) { confirmarMover(e.latlng); return; }
     elegirPunto(e.latlng.lat, e.latlng.lng, null, { centrar: false });
+    if (estado.paso === 1 && !estado.giro && !avisoLugarAntes) {
+      avisoLugarAntes = true;
+      avisar("Guardamos ese lugar. Primero cuéntanos qué quieres vender.");
+    }
     if (estado.paso !== 3 && !panelLateral() && hoja.dataset.altura === "baja") altura("media");
   });
+  // Con un informe a la vista, mover el punto se confirma: un toque equivocado en tablet no borra el resultado.
+  function confirmarMover(latlng) {
+    const cont = document.createElement("div");
+    cont.className = "popup-mover";
+    const p = document.createElement("p"); p.textContent = "¿Revisar este otro lugar?";
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "boton boton--primario boton--chico"; b.textContent = "Sí, revisar aquí";
+    b.addEventListener("click", () => { mapa.closePopup(); elegirPunto(latlng.lat, latlng.lng, null, { centrar: false }); });
+    cont.append(p, b);
+    L.popup({ className: "globo-mover", autoPanPadding: [24, 24] }).setLatLng(latlng).setContent(cont).openOn(mapa);
+    b.focus({ preventScroll: true });
+  }
   $("#resultados-busqueda").addEventListener("click", (e) => {
     const b = e.target.closest(".direccion");
     if (!b) return;
     elegirPunto(parseFloat(b.dataset.lat), parseFloat(b.dataset.lon), bonita(b.dataset.dir));
     $("#resultados-busqueda").innerHTML = "";
     $("#q").value = "";
-    $("#btn-a-paso-2").focus();
+    $("#btn-simular").focus();
   });
   function usarUbicacion(boton) {
     if (!navigator.geolocation) return avisar("Tu navegador no permite obtener la ubicación.");
@@ -274,16 +309,17 @@
   }
   $("#btn-ubicacion").addEventListener("click", (e) => usarUbicacion(e.currentTarget));
   $("#btn-ubicacion-2").addEventListener("click", (e) => usarUbicacion(e.currentTarget));
-  $("#btn-a-paso-2").addEventListener("click", () => irA(2));
+  $("#btn-a-lugar").addEventListener("click", () => irA(2));
 
-  /* ——— Paso 2: giro y escala ——— */
+  /* ——— Paso 1: giro y escala ——— */
   const radios = $$('input[name="giro"]');
   function elegirGiro(codigo, { desplazar = false } = {}) {
     estado.giro = codigo;
     const r = radios.find((x) => x.value === codigo);
     if (r) { r.checked = true; if (desplazar) r.closest(".giro").scrollIntoView({ block: "center", behavior: reducirMovimiento ? "auto" : "smooth" }); }
     $$(".chip[data-giro]").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.giro === codigo)));
-    $("#btn-simular").disabled = !codigo;
+    $("#lugar-giro").textContent = codigo ? `Para tu negocio: ${cfg.giros[codigo] || ""}.` : "";
+    actualizarAcciones();
     cambioDeConsulta();
   }
   radios.forEach((r) => r.addEventListener("change", () => elegirGiro(r.value)));
@@ -293,8 +329,8 @@
   });
   $$('input[name="escala"]').forEach((r) => r.addEventListener("change", () => { estado.escala = r.value; cambioDeConsulta(); }));
   const sinTildes = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  $("#filtro-giro").addEventListener("input", (e) => {
-    const q = sinTildes(e.target.value.trim());
+  function filtrarGiros(texto) {
+    const q = sinTildes(texto.trim());
     let visibles = 0;
     $$("[data-grupo]").forEach((g) => {
       let enGrupo = 0;
@@ -305,6 +341,28 @@
       g.hidden = enGrupo === 0; visibles += enGrupo;
     });
     $("#sin-giros").hidden = visibles > 0;
+  }
+  // En teléfono, al escribir el negocio la hoja sube para ver las sugerencias sobre el teclado.
+  $("#filtro-giro").addEventListener("focus", () => { if (!panelLateral()) altura("alta"); });
+  $("#filtro-giro").addEventListener("input", (e) => {
+    filtrarGiros(e.target.value);
+    if (e.target.value.trim().length < 3) $("#sugerencias-giro").replaceChildren();
+  });
+  // Sugerencias del buscador: al elegir una se marca el giro y la lista vuelve a mostrarse completa.
+  $("#sugerencias-giro").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sugerencia]");
+    if (!b) return;
+    const filtro = $("#filtro-giro");
+    htmx.trigger(filtro, "htmx:abort");
+    filtro.value = "";
+    filtrarGiros("");
+    $("#sugerencias-giro").replaceChildren();
+    const nombre = b.querySelector(".sugerencia__nombre").textContent;
+    elegirGiro(b.dataset.sugerencia, { desplazar: true });
+    // El botón desaparece: el foco pasa al giro elegido para no perder la posición (teclado y lector de pantalla).
+    const radio = radios.find((x) => x.value === b.dataset.sugerencia);
+    if (radio) radio.focus({ preventScroll: true });
+    anunciar(`Elegiste ${nombre}.`);
   });
   $("#btn-simular").addEventListener("click", () => simular());
 
@@ -326,6 +384,17 @@
       .catch(() => {});
   }
   document.body.addEventListener("htmx:afterSwap", (e) => {
+    if (e.detail.target.id === "sugerencias-giro") {
+      // Con sugerencias a la vista, el aviso de "ningún giro de la lista" sobra.
+      const n = $$(".sugerencia", e.detail.target).length;
+      if (n) $("#sin-giros").hidden = true;
+      const hay = n || $("[data-sin-sugerencias]", e.detail.target) ? n : null;
+      if (hay !== null && hay !== estado.sugerenciasAnunciadas) {  // solo cuando cambia el conteo
+        anunciar(n === 1 ? "1 sugerencia de giro." : n ? `${n} sugerencias de giro.` : "Sin sugerencias de giro.");
+      }
+      estado.sugerenciasAnunciadas = hay;
+      return;
+    }
     if (e.detail.target.id === "resultados-busqueda") {
       $$(".direccion span", e.detail.target).forEach((s) => (s.textContent = bonita(s.textContent)));
       return;
@@ -404,30 +473,87 @@
     if (e.target.closest("[data-reintentar]")) { simular(); return; }
     if (e.target.closest("[data-compartir]")) { compartir(); return; }
     if (e.target.closest("[data-imprimir]")) { window.print(); return; }
+    const fb = e.target.closest("[data-filtro-patentes] [data-categoria]");
+    if (fb) {
+      const k = fb.dataset.categoria;
+      categoriasVisibles();
+      estado.categorias[k] = !estado.categorias[k];
+      fb.setAttribute("aria-pressed", String(estado.categorias[k]));
+      dibujarComercio();
+      return;
+    }
     const s = e.target.closest(".similar");
     if (s) { const ll = [parseFloat(s.dataset.lat), parseFloat(s.dataset.lon)]; centrarEn(ll, 18); if (!panelLateral()) altura("baja"); }
   });
 
+  // Íconos del comercio cercano: color = tipo de patente, dibujo = rubro aproximado. Área táctil de 44 px.
+  let marcadoresComercio = [];
+  const ICONO_FAMILIA = {};
+  function iconoPatente(p) {
+    const casa = p.c === "mef" ? '<span class="marca__casa"><svg><use href="#i-r-casa"/></svg></span>' : "";
+    return L.divIcon({
+      className: "marca-toque", iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -18],
+      html: `<span class="marca marca--${p.c}${p.s ? " marca--similar" : ""}"><svg><use href="#${ICONO_FAMILIA[p.f] || "i-r-bolsa"}"/></svg>${casa}</span>`,
+    });
+  }
+  function categoriasVisibles() {
+    const botones = $$("[data-filtro-patentes] [data-categoria]");
+    if (!estado.categorias) {
+      estado.categorias = {};
+      botones.forEach((b) => (estado.categorias[b.dataset.categoria] = b.getAttribute("aria-pressed") === "true"));
+    }
+    // Categorías nuevas (otro punto) toman su valor inicial; las ya elegidas se respetan.
+    botones.forEach((b) => {
+      const k = b.dataset.categoria;
+      if (!(k in estado.categorias)) estado.categorias[k] = b.getAttribute("aria-pressed") === "true";
+      b.setAttribute("aria-pressed", String(estado.categorias[k]));
+    });
+    return estado.categorias;
+  }
+  function limpiarComercio() {
+    capaComercio.clearLayers();
+    marcadoresComercio = [];
+  }
   function dibujarComercio() {
     capaComercio.clearLayers();
-    capaSimilares.clearLayers();
+    marcadoresComercio = [];
     const nodo = $("#puntos-comercio");
     if (!nodo) return;
-    const puntos = JSON.parse(nodo.textContent);
-    const marcadores = puntos.map((p) => {
-      const m = L.marker([p.lat, p.lon], {
-        similar: p.s, keyboard: false,
-        icon: L.divIcon({ className: "", iconSize: p.s ? [16, 16] : [12, 12], html: `<div class="punto-comercio${p.s ? " punto-comercio--similar" : ""}"></div>` }),
-      });
+    const { puntos, familias } = JSON.parse(nodo.textContent);
+    familias.forEach((f) => (ICONO_FAMILIA[f.codigo] = f.icono));
+    const nombres = Object.fromEntries($$("[data-filtro-patentes] [data-categoria]").map((b) => [b.dataset.categoria, b.dataset.nombre]));
+    const visibles = categoriasVisibles();
+    marcadoresComercio = puntos.map((p) => {
+      const m = L.marker([p.lat, p.lon], { similar: p.s, categoria: p.c, keyboard: false, icon: iconoPatente(p), riseOnHover: true,
+                                            zIndexOffset: p.s ? 500 : 0 });
       const cont = document.createElement("div");
+      cont.className = "popup-patente";
       const a = document.createElement("strong"); a.textContent = p.a.charAt(0) + p.a.slice(1).toLowerCase();
-      const d = document.createElement("div"); d.textContent = p.d;
-      cont.append(a, d);
-      m.bindPopup(cont);
+      const t = document.createElement("span"); t.className = "popup-patente__tipo"; t.textContent = nombres[p.c] || "";
+      const d = document.createElement("span"); d.textContent = p.d;
+      cont.append(a, t, d);
+      m.bindPopup(cont, { autoPanPadding: [24, 24] });
       return m;
     });
-    capaComercio.addLayers(marcadores.filter((m) => !m.options.similar));
-    capaSimilares.addLayers(marcadores.filter((m) => m.options.similar));
+    const mostrar = marcadoresComercio.filter((m) => visibles[m.options.categoria] !== false);
+    capaComercio.addLayers(mostrar);
+  }
+  // Toque cerca de un ícono o grupo (hasta 28 px): se abre ese ícono en vez de mover el punto elegido.
+  function marcaCercana(puntoPantalla, tolerancia = 28) {
+    let mejor = null, dist = tolerancia;
+    marcadoresComercio.forEach((m) => {
+      if (!capaComercio.hasLayer(m)) return;
+      const vis = capaComercio.getVisibleParent(m);
+      if (!vis) return;
+      const d = mapa.latLngToContainerPoint(vis.getLatLng()).distanceTo(puntoPantalla);
+      if (d < dist) { dist = d; mejor = vis; }
+    });
+    return mejor;
+  }
+  function abrirMarca(vis) {
+    if (vis.getChildCount) {  // grupo: acercar o abrir en abanico
+      if (mapa.getZoom() >= mapa.getMaxZoom() - 1) vis.spiderfy(); else vis.zoomToBounds({ padding: [40, 40] });
+    } else vis.openPopup();
   }
   function animarCifras() {
     if (reducirMovimiento) return;
@@ -507,9 +633,9 @@
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
     elegirPunto(lat, lon);
     estado.frente = frenteURL;
-    if (estado.giro && estado.lat !== null) { irA(3, { foco: false, historial: false }); simular(); } else irA(estado.lat !== null ? 2 : 1, { foco: false, historial: false });
+    if (estado.giro && estado.lat !== null) { irA(3, { foco: false, historial: false }); simular(); } else irA(estado.giro ? 2 : 1, { foco: false, historial: false });
   } else {
-    irA(1, { foco: false, historial: false });
+    irA(estado.giro ? 2 : 1, { foco: false, historial: false });
   }
   actualizarURL();
 })();

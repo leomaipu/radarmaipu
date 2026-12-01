@@ -18,7 +18,7 @@ ZH5_TALLER = "?lat=-33.5&lon=-70.77&giro=taller_mecanico"
 @pytest.fixture(scope="module")
 def navegador():
     with sync_api.sync_playwright() as p:
-        b = p.chromium.launch(channel=os.environ.get("RM_E2E_CANAL", "chrome"))
+        b = p.chromium.launch(channel=os.environ.get("RM_E2E_CANAL", "chrome") or None)  # RM_E2E_CANAL="" usa Chromium
         yield b
         b.close()
 
@@ -27,6 +27,8 @@ def navegador():
 def pagina(navegador):
     ctx = navegador.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="es-CL")
     pg = ctx.new_page()
+    if os.environ.get("RM_E2E_SIN_RED"):  # entorno sin Internet: mosaicos y GIS externos responden vacío
+        pg.route(re.compile(r"^https?://(?!127\.0\.0\.1|localhost)"), lambda r: r.fulfill(status=204, body=""))
     pg.errores = []
     pg.on("console", lambda m: m.type == "error" and pg.errores.append(m.text))
     pg.on("pageerror", lambda e: pg.errores.append(str(e)))
@@ -50,12 +52,11 @@ def test_informe_desde_url_y_sin_errores_de_consola(pagina):
 def test_cambiar_lugar_invalida_el_resultado_anterior(pagina):
     pagina.goto(BASE + ZH5_TALLER)
     esperar_informe(pagina)
-    pagina.click("#informe [data-ir='1']")
+    pagina.click("#informe [data-ir='2']")
     pagina.wait_for_timeout(400)
     pagina.locator("#mapa").click(position={"x": 120, "y": 200})
     pagina.wait_for_timeout(500)
     assert pagina.is_disabled(".paso-dot[data-ir='3']"), "el paso 3 no debe mostrar el informe del punto anterior"
-    pagina.click("#btn-a-paso-2")
     pagina.click("#btn-simular")
     esperar_informe(pagina)
     lat = re.search(r"lat=(-?[\d.]+)", pagina.url).group(1)
@@ -65,10 +66,11 @@ def test_cambiar_lugar_invalida_el_resultado_anterior(pagina):
 def test_cambiar_giro_invalida_el_resultado(pagina):
     pagina.goto(BASE + ZH5_TALLER)
     esperar_informe(pagina)
-    pagina.click("#informe [data-ir='2']")
+    pagina.click("#informe [data-ir='1']")
     pagina.click(".chip[data-giro='farmacia']")
     assert "giro=farmacia" in pagina.url
     assert pagina.is_disabled(".paso-dot[data-ir='3']")
+    pagina.click("#btn-a-lugar")
     pagina.click("#btn-simular")
     esperar_informe(pagina)
     assert "Farmacia" in pagina.inner_text(".veredicto")
@@ -76,9 +78,10 @@ def test_cambiar_giro_invalida_el_resultado(pagina):
 
 def test_boton_atras_navega_entre_pasos(pagina):
     pagina.goto(BASE)
-    pagina.locator("#mapa").click(position={"x": 200, "y": 200})
-    pagina.click("#btn-a-paso-2")
-    assert pagina.is_visible("#paso-2")
+    assert pagina.is_visible("#paso-1") and "vender" in pagina.inner_text("#paso-1 .titulo")
+    pagina.click(".chip[data-giro='bazar']")
+    pagina.click("#btn-a-lugar")
+    pagina.wait_for_selector("#paso-2:not([hidden])", timeout=3000)
     pagina.go_back()
     pagina.wait_for_timeout(400)
     assert pagina.url.startswith(BASE) and pagina.is_visible("#paso-1")
@@ -114,29 +117,32 @@ def test_horizontal_usa_panel_lateral(navegador):
     ctx.close()
 
 
-def test_horizontal_boton_simular_siempre_visible(navegador):
+def test_horizontal_boton_continuar_siempre_visible(navegador):
     ctx = navegador.new_context(viewport={"width": 844, "height": 390}, is_mobile=True, has_touch=True)
     pg = ctx.new_page()
     pg.goto(BASE + "?lat=-33.48&lon=-70.76")
-    pg.wait_for_selector("#paso-2:not([hidden])")
+    pg.wait_for_selector("#paso-1:not([hidden])")
     pg.click(".chip[data-giro='bazar']")
+    caja = pg.locator("#btn-a-lugar").bounding_box()
+    assert caja and caja["y"] + caja["height"] <= 390, "Continuar debe verse sin recorrer los 63 giros"
+    pg.click("#btn-a-lugar")
     caja = pg.locator("#btn-simular").bounding_box()
-    assert caja and caja["y"] + caja["height"] <= 390, "Simular debe verse sin recorrer los 63 giros"
+    assert caja and caja["y"] + caja["height"] <= 390 and pg.is_enabled("#btn-simular")
     ctx.close()
 
 
 def test_atras_restaura_el_estado_de_la_url(pagina):
     pagina.goto(BASE + ZH5_TALLER)
     esperar_informe(pagina)
-    pagina.click("#informe [data-ir='2']")
+    pagina.click("#informe [data-ir='1']")
     pagina.click(".chip[data-giro='farmacia']")
+    pagina.click("#btn-a-lugar")
     pagina.click("#btn-simular")
     esperar_informe(pagina)
     assert "Farmacia" in pagina.inner_text(".veredicto")
-    pagina.go_back()
-    pagina.wait_for_timeout(400)
-    pagina.go_back()
-    pagina.wait_for_timeout(600)
+    for _ in range(3):  # resultado -> dónde -> qué vender (ya con farmacia) -> resultado original
+        pagina.go_back()
+        pagina.wait_for_timeout(500)
     assert "giro=taller_mecanico" in pagina.url
     assert pagina.is_checked("input[name='giro'][value='taller_mecanico']")
 
@@ -161,3 +167,47 @@ def test_ficha_cambia_de_giro_en_el_mismo_punto(pagina):
     pagina.wait_for_function("(g) => location.search.includes('giro=' + g)", arg=destino)
     esperar_informe(pagina)
     assert "lat=-33.5" in pagina.url and not pagina.errores
+
+
+def test_tocar_el_mapa_en_el_informe_pide_confirmar(pagina):
+    """En tablet un toque equivocado no debe cambiar el lugar del informe."""
+    pagina.goto(BASE + ZH5_TALLER)
+    esperar_informe(pagina)
+    antes = pagina.url
+    pagina.evaluate("document.querySelector('.hoja').dataset.altura = 'baja'")
+    pagina.wait_for_timeout(400)
+    pagina.locator("#mapa").click(position={"x": 60, "y": 140})
+    pagina.wait_for_selector(".globo-mover", timeout=5000)
+    assert pagina.url == antes and pagina.is_visible("#informe")
+    pagina.click(".globo-mover button")
+    esperar_informe(pagina)
+    assert pagina.url != antes
+
+
+def test_filtro_de_tipo_de_patente(pagina):
+    pagina.goto(BASE + "?lat=-33.48&lon=-70.761&giro=bazar")
+    esperar_informe(pagina)
+    filtros = pagina.locator("[data-filtro-patentes] [data-categoria]")
+    if filtros.count() == 0:
+        pytest.skip("Sin patentes cerca de este punto")
+    pagina.evaluate("document.querySelector('.hoja').dataset.altura = 'baja'")
+    pagina.evaluate("window.dispatchEvent(new Event('resize'))")
+    b = pagina.locator("[data-filtro-patentes] [data-categoria='comercial']")
+    assert b.get_attribute("aria-pressed") == "true"
+    assert pagina.get_attribute("[data-categoria='ambulante']", "aria-pressed") == "false"
+    assert pagina.locator("#mapa .marca--ambulante").count() == 0
+    b.click()
+    assert b.get_attribute("aria-pressed") == "false"
+    assert pagina.locator("#mapa .marca--comercial").count() == 0
+    b.click()
+    assert b.get_attribute("aria-pressed") == "true"
+
+
+def test_marcas_del_informe_no_estorban_al_elegir_otro_lugar(pagina):
+    """Las marcas del informe anterior no deben capturar el toque cuando se elige otro lugar."""
+    pagina.goto(BASE + "?lat=-33.48&lon=-70.761&giro=bazar")
+    esperar_informe(pagina)
+    pagina.click("#informe [data-ir='2']")
+    pagina.wait_for_selector("#paso-2:not([hidden])")
+    assert pagina.locator("#mapa .marca-toque, #mapa .cluster-radar").count() == 0
+    pagina.click(".paso-dot[data-ir='3']") if pagina.is_enabled(".paso-dot[data-ir='3']") else None

@@ -12,8 +12,10 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
-from django.views.decorators.http import require_GET
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST
 
+from api import buscador as buscador_mod
 from api.views import construir_informe
 from nucleo import geocode, prc_config
 from nucleo import informe as informe_mod
@@ -80,13 +82,26 @@ def panel_informe(request):
     if frente is not None and (len(frente) > 20 or not frente.replace("-", "").replace(".", "").replace("_", "").isalnum()):
         return HttpResponseBadRequest("Vía inválida")
     inf = construir_informe(lat, lon, giro, escala, frente)
-    puntos = inf.get("comercio_cercano", {}).get("puntos", [])
+    cc = inf.get("comercio_cercano", {})
+    puntos = {"puntos": cc.get("puntos", []), "familias": cc.get("familias", [])}
     otros = informe_mod.evaluar_otros(inf, cfg, lenguaje()["giros_referencia"], escala)
     return render(request, "web/parciales/informe.html", {
         "inf": inf, "vm": presentar(inf, otros=otros, cfg=cfg), "escala": escala or "",
         "puntos": puntos,
         "consulta": {"lat": lat, "lon": lon, "giro": giro, "escala": escala or ""},
     })
+
+
+@csrf_exempt  # solo lectura: no cambia estado. POST para que el texto del vecino no quede en URLs ni logs.
+@require_POST
+def panel_sugerir_giro(request):
+    """Sugerencias de giro para una descripción libre. Radar no guarda la consulta."""
+    b = buscador_mod.buscador()
+    q = b.consulta_valida(request.POST.get("q") or "")
+    sugerencias = b.buscar(q).sugerencias if q else []
+    r = render(request, "web/parciales/sugerir_giro.html", {"sugerencias": sugerencias, "q": q})
+    r["Cache-Control"] = "no-store"
+    return r
 
 
 @require_GET

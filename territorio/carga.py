@@ -13,6 +13,7 @@ from nucleo import geocode
 from nucleo.loader import barrios_url_from_env, config_from_env, load_all
 from nucleo.regeocode import config as config_regeo
 
+from . import vocabulario
 from .models import Barrio, CargaGIS, Calle, Patente
 
 log = logging.getLogger(__name__)
@@ -23,7 +24,8 @@ def _patente(rec: dict) -> Patente:
     return Patente(
         capa=rec["capa"], direccion=rec.get("DIRECCION"), estado_pat=rec.get("estado_pat"),
         estado_normalizado=rec.get("estado_normalizado"), tipo_paten=rec.get("tipo_paten"),
-        subtipo_pa=rec.get("subtipo_pa"), actividad=rec.get("actividad"), anio=rec.get("Año"),
+        subtipo_pa=rec.get("subtipo_pa"), actividad=rec.get("actividad"), cod_sii=rec.get("cod_sii"),
+        fecha_inicio=rec.get("fecha_inic"), anio=rec.get("Año"),
         semestre=rec.get("semestre"), status=rec.get("Status"), status_desc=rec.get("Status_DESC"),
         score=rec.get("Score"), match_type=rec.get("Match_type"), geom=geom)
 
@@ -60,6 +62,10 @@ def cargar(client: httpx.Client) -> dict:
         Calle.objects.bulk_create(calles, batch_size=2000)
         Barrio.objects.bulk_create([Barrio(id_barrio=r["ID_BARRIO"], nombre=r["BARRIO"]) for r in recs["barrio"]])
     conteos["conservadas_regeocodificadas"] = sum(1 for p in nuevas if p.coords_origen)
+    # Para verificar formatos: cuántos códigos SII y fechas de inicio se pudieron leer.
+    conteos["con_cod_sii"] = sum(1 for p in nuevas if p.cod_sii)
+    conteos["con_fecha_inicio"] = sum(1 for p in nuevas if p.fecha_inicio)
+    conteos["vocabulario_giros"] = vocabulario.recalcular()
     return conteos
 
 

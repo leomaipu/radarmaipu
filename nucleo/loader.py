@@ -16,10 +16,13 @@ OID_BY_LAYER = {"Calles": "OBJECTID", "Alcoholes": "OBJECTID",
                 "Industriales": "OBJECTID_12", "Comerciales": "OBJECTID_1"}
 
 # Campos que existen en cada capa de patentes, intersectados con la lista blanca.
+# Verificado contra el servicio el 2026-12-01: Industriales sí trae `actividad`; Alcoholes no trae subtipo ni cod_sii.
 PATENTE_FIELDS_BY_LAYER = {
-    "Alcoholes": ("DIRECCION", "estado_pat", "tipo_paten", "actividad", "Año", "semestre"),
-    "Industriales": ("DIRECCION", "Status", "Score", "Match_type", "estado_pat", "tipo_paten", "subtipo_pa", "Año", "semestre"),
-    "Comerciales": ("DIRECCION", "Status", "Score", "Match_type", "estado_pat", "tipo_paten", "subtipo_pa", "actividad", "Año", "semestre"),
+    "Alcoholes": ("DIRECCION", "estado_pat", "tipo_paten", "actividad", "fecha_inic", "Año", "semestre"),
+    "Industriales": ("DIRECCION", "Status", "Score", "Match_type", "estado_pat", "tipo_paten", "subtipo_pa",
+                     "actividad", "cod_sii", "fecha_inic", "Año", "semestre"),
+    "Comerciales": ("DIRECCION", "Status", "Score", "Match_type", "estado_pat", "tipo_paten", "subtipo_pa",
+                    "actividad", "cod_sii", "fecha_inic", "Año", "semestre"),
 }
 
 

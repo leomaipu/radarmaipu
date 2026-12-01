@@ -5,7 +5,7 @@ RAW = {
     "estado_pat": "VIGENTE", "tipo_paten": "COMERCIAL", "Año": "2026",
     "rut_negoci": "12.345.678-9", "razon_soci": "JUAN PEREZ", "nombre_rep": "JUAN PEREZ",
     "rut_rep_le": "9.999.999-9", "direc_rep_": "Calle Falsa 123", "DIRECCION": "Av. X 456",
-    "direc_nego": "Av. X 456", "Match_addr": "Av. X 456", "cod_sii": "123",
+    "direc_nego": "Av. X 456", "Match_addr": "Av. X 456", "total_paga": 150000, "rol": "123",
 }
 
 
@@ -29,3 +29,16 @@ def test_direccion_is_public_but_representative_data_is_not():
 
 def test_whitelist_does_not_overlap_personal_fields():
     assert not (set(PATENTE_PUBLIC_FIELDS) & PERSONAL_FIELDS)
+
+
+def test_cod_sii_y_fecha_inicio_se_cargan_pero_no_salen_por_patente():
+    """Aprobados (2026-12-01) para uso agregado: entran a la base, pero a_dict (API pública) no los entrega."""
+    from territorio.models import Patente
+    assert "cod_sii" in PATENTE_PUBLIC_FIELDS and "fecha_inic" in PATENTE_PUBLIC_FIELDS
+    d = Patente(capa="Comerciales", cod_sii="561000", direccion="X").a_dict()
+    assert "cod_sii" not in d and "fecha_inicio" not in d and "fecha_inic" not in d
+
+
+def test_montos_y_rol_quedan_fuera():
+    for campo in ("total_paga", "total_emis", "fecha_pago", "fecha_emis", "rol", "rol_neg", "clave"):
+        assert campo not in PATENTE_PUBLIC_FIELDS

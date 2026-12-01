@@ -90,11 +90,12 @@ def test_regeocodificar_respeta_umbral(monkeypatch):
 
 # ——— Comercio cercano ———
 def test_es_similar_por_prefijo_y_palabra_completa():
-    assert comercio.es_similar("FARMACIA Y PERFUMERÍA", ["FARMAC"])
-    assert comercio.es_similar("Almacén con expendio de cecinas", ["ALMACEN"])
-    assert not comercio.es_similar("BARBERIA", ["BAR "])
-    assert comercio.es_similar("BAR Y RESTAURANT", ["BAR "])
-    assert not comercio.es_similar(None, ["BAZAR"])
+    from nucleo.clasificacion_patentes import contiene
+    assert contiene("FARMACIA Y PERFUMERÍA", ["FARMAC"])
+    assert contiene("Almacén con expendio de cecinas", ["ALMACEN"])
+    assert not contiene("BARBERIA", ["BAR "])
+    assert contiene("BAR Y RESTAURANT", ["BAR "])
+    assert not contiene(None, ["BAZAR"])
 
 
 def test_resumen_cuenta_vigentes_en_radio_y_similares():
@@ -164,10 +165,13 @@ def web(monkeypatch):
 
 def test_inicio_tiene_marca_pwa_y_tres_pasos(web):
     html = web.get("/").content.decode()
-    for esperado in ("logo-maipu", 'rel="manifest"', "¿Dónde quieres", "¿Qué negocio quieres", 'id="config-radar"',
+    for esperado in ("logo-maipu", 'rel="manifest"', "¿Dónde quieres", "¿Qué quieres", 'id="config-radar"',
                      "No reemplaza el Certificado de Informaciones Previas", 'lang="es-CL"'):
         assert esperado in html, esperado
     assert html.count('name="giro"') == 63
+    # Orden pedido por la Municipalidad (2026-12-01): primero qué vender, después dónde.
+    assert html.index("¿Qué quieres <em>vender</em>?") < html.index("¿Dónde quieres <em>emprender</em>?")
+    assert html.index('id="paso-1"') < html.index('name="giro"') < html.index('id="paso-2"') < html.index('id="q"')
 
 
 def test_panel_informe_muestra_veredicto_aviso_y_pregunta_de_frente(web):
