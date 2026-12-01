@@ -299,8 +299,14 @@ def sin_ollama(settings):
 @pytest.mark.django_db
 def test_composicion_sin_url_es_lexica_y_con_url_usa_ollama(sin_ollama):
     assert buscador_mod.crear(url="").embebedor is None
-    b = buscador_mod.crear(url="http://ollama:11434", modelo="bge-m3")
+    # Modo sombra: Ollama instalado pero semantico.activo=false -> los vecinos reciben el modo léxico
+    assert CB["semantico"]["activo"] is False
+    assert buscador_mod.crear(url="http://ollama:11434").embebedor is None
+    b = buscador_mod.crear(url="http://ollama:11434", modelo="bge-m3", forzar_semantico=True)
     assert isinstance(b.embebedor, OllamaEmbebedor) and b.embebedor.modelo == "bge-m3"
+    activo = copy.deepcopy(prc_config.cargar())
+    activo["buscador_giros"]["semantico"]["activo"] = True
+    assert isinstance(buscador_mod.crear(activo, url="http://ollama:11434").embebedor, OllamaEmbebedor)
     assert buscador_mod.buscador() is buscador_mod.buscador()
 
 

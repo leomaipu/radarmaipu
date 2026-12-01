@@ -22,6 +22,8 @@
   },
   "semantico": {
     "_nota": "Similitud coseno máxima entre la consulta y cada frase del giro. 'prefijo_consulta' y 'prefijo_documento' son para modelos que los piden (p. ej., nomic-embed-text: 'search_query: ' y 'search_document: ').",
+    "activo": false,
+    "_nota_activo": "Modo sombra: con false, aunque Ollama esté instalado, los vecinos reciben el modo léxico; 'manage.py evaluar_buscador' sí usa Ollama para medir y calibrar. Pasar a true solo después de fijar pesos y umbral con la calibración y comprobar que el semántico supera al léxico.",
     "modelo": "paraphrase-multilingual",
     "prefijo_consulta": "",
     "prefijo_documento": "",

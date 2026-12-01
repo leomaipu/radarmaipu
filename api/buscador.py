@@ -18,12 +18,15 @@ REVISAR_CADA_S = 60  # cada cuánto se mira si hubo una carga nueva del GIS (voc
 _candado = threading.Lock()
 
 
-def crear(cfg: dict | None = None, url: str | None = None, modelo: str | None = None) -> BuscadorGiros:
+def crear(cfg: dict | None = None, url: str | None = None, modelo: str | None = None,
+          forzar_semantico: bool = False) -> BuscadorGiros:
+    """Con `semantico.activo=false` (modo sombra) los vecinos reciben el modo léxico aunque Ollama esté
+    instalado; `forzar_semantico` lo usa igual (comando de evaluación y calibración)."""
     cfg = cfg or prc_config.cargar()
     cb = cfg["buscador_giros"]
     url = settings.RADAR["OLLAMA_URL"] if url is None else url
     embebedor = None
-    if url:
+    if url and (cb["semantico"].get("activo") or forzar_semantico):
         cs = cb["semantico"]
         embebedor = OllamaEmbebedor(url, modelo or settings.RADAR["OLLAMA_MODELO"] or cs["modelo"],
                                     cs["timeout_s"], cs["pausa_tras_falla_s"], cs["timeout_indexacion_s"])

@@ -43,7 +43,7 @@ class Command(BaseCommand):
             cfg["buscador_giros"]["lexico"]["umbral_minimo"] = 0.0
             cfg["buscador_giros"]["semantico"]["umbral_minimo"] = 0.0
             cfg["buscador_giros"]["max_sugerencias"] = len(cfg["giros"]["giros"])
-            b = buscador_mod.crear(cfg, url, modelo)
+            b = buscador_mod.crear(cfg, url, modelo, forzar_semantico=True)
             b.preparar(esperar=True)
             # Las frases de desarrollo copiadas como ejemplos se excluyen: darían similitud 1.
             excluir = set(cfg["buscador_giros"]["ejemplos"].get("_respaldo", {}).values())
@@ -52,7 +52,7 @@ class Command(BaseCommand):
                       "calibracion": ev.calibrar(b, frases, [round(0.05 * i, 2) for i in range(2, 17)],
                                                  [0.5, 0.6, 0.7, 0.8, 0.9], conjunto, excluir)}
         else:
-            b = buscador_mod.crear(cfg, url, modelo)
+            b = buscador_mod.crear(cfg, url, modelo, forzar_semantico=True)
             b.preparar(esperar=True)  # el índice semántico no se cuenta en la latencia
             salida = {}
             for conjunto in conjuntos:
