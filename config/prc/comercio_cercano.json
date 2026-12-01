@@ -149,7 +149,8 @@
         "CHOCOLAT",
         "ROTISERIA",
         "HUEVO",
-        "POLLERIA"
+        "POLLERIA",
+        "PAN "
       ]
     },
     {
@@ -428,7 +429,7 @@
   "familia_por_capa": {
     "Alcoholes": "alcohol"
   },
-  "_nota_familias": "Primero las palabras de la actividad (la primera familia cuyas palabras aparecen); si ninguna calza, el prefijo SII más largo. Prefijos CIIU4.CL 2012 (1071 panaderías → almacén; 4719 queda sin familia: tiendas no especializadas sin predominio de alimentos).",
+  "_nota_familias": "Primero las palabras de la actividad: gana la PRIMERA familia de esta lista cuyas palabras aparecen (el orden importa: 'MINIMARKET Y BOTILLERIA' queda en alcohol porque alcohol va antes). Si ninguna calza, el prefijo SII más largo. Prefijos CIIU4.CL 2012 (1071 panaderías → almacén; 4719 queda sin familia: tiendas no especializadas sin predominio de alimentos).",
   "sii_verificado": true,
   "_nota_sii_verificado": "Verificado el 2026-12-01 con los 25 códigos más frecuentes del catastro (unas 5.800 patentes): los de 6 dígitos siguen CIIU4.CL. La cola puede traer códigos antiguos (CIIU3); por eso el código solo completa cuando las palabras de la actividad no bastan. Códigos que no tienen 6 dígitos se descartan.",
   "antiguedad": {

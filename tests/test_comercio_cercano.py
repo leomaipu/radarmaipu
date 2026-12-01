@@ -93,6 +93,12 @@ def test_las_palabras_de_la_actividad_mandan_sobre_codigos_antiguos():
     assert CLAS.familia("ALMACEN DE ABARROTES", "521111", "Comerciales") == "almacen"
 
 
+def test_orden_de_familias_cuando_calzan_varias_palabras():
+    assert CLAS.familia("ELABORACION Y VENTA DE PAN", "107100", "Comerciales") == "almacen"
+    assert CLAS.familia("MINIMARKET Y BOTILLERIA", "472101", "Comerciales") == "alcohol"   # alcohol va antes
+    assert CLAS.familia("PANTALONES", None, "Comerciales") != "almacen"                     # 'PAN ' es palabra completa
+
+
 @pytest.mark.parametrize("valor, esperado", [
     ("15/03/2015", "2015-03-15"), ("5-3-2015", "2015-03-05"), ("2015-03-15", "2015-03-15"),
     ("20150315", "2015-03-15"), (20150315, "2015-03-15"), (1426377600000, "2015-03-15"),
