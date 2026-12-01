@@ -70,15 +70,40 @@ def test_familia_por_codigo_sii_y_palabras(actividad, cod, capa, familia):
 
 
 def test_sin_verificar_la_codificacion_sii_el_rubro_sale_solo_de_las_palabras():
-    assert CFG["sii_verificado"] is False
-    assert CLAS.familia("CUALQUIER COSA", "561000", "Comerciales") == "comercio"
-    assert CLAS.familia("FUENTE DE SODA", "999999", "Comerciales") == "comida"
+    clas = Clasificador({**CFG, "sii_verificado": False})
+    assert clas.familia("CUALQUIER COSA", "561000", "Comerciales") == "comercio"
+    assert clas.familia("FUENTE DE SODA", "999999", "Comerciales") == "comida"
+
+
+@pytest.mark.parametrize("cod, familia", [
+    # Los más frecuentes del catastro (muestra del 2026-12-01)
+    ("472101", "almacen"), ("561000", "comida"), ("960200", "belleza"), ("453000", "vehiculos"),
+    ("452002", "vehiculos"), ("702000", "oficina"), ("829900", "oficina"), ("869091", "salud"),
+    ("862022", "salud"), ("107100", "almacen"), ("477201", "salud"), ("477102", "vestuario"), ("433000", "hogar"),
+    ("471990", "comercio"), ("477391", "comercio"), ("492300", "comercio"), ("960909", "comercio"),
+])
+def test_codigos_reales_del_catastro(cod, familia):
+    assert CFG["sii_verificado"] is True
+    assert CLAS.familia("SIN PALABRAS CLAVE", cod, "Comerciales") == familia
+
+
+def test_las_palabras_de_la_actividad_mandan_sobre_codigos_antiguos():
+    """552010 era 'restaurante' en la codificación antigua (CIIU3); con el prefijo 55 caería en alojamiento."""
+    assert CLAS.familia("RESTAURANT", "552010", "Comerciales") == "comida"
+    assert CLAS.familia("ALMACEN DE ABARROTES", "521111", "Comerciales") == "almacen"
+
+
+def test_orden_de_familias_cuando_calzan_varias_palabras():
+    assert CLAS.familia("ELABORACION Y VENTA DE PAN", "107100", "Comerciales") == "almacen"
+    assert CLAS.familia("MINIMARKET Y BOTILLERIA", "472101", "Comerciales") == "alcohol"   # alcohol va antes
+    assert CLAS.familia("PANTALONES", None, "Comerciales") != "almacen"                     # 'PAN ' es palabra completa
 
 
 @pytest.mark.parametrize("valor, esperado", [
     ("15/03/2015", "2015-03-15"), ("5-3-2015", "2015-03-05"), ("2015-03-15", "2015-03-15"),
     ("20150315", "2015-03-15"), (20150315, "2015-03-15"), (1426377600000, "2015-03-15"),
-    ("1426377600000", "2015-03-15"), ("", None), (None, None), ("31/02/2015", None), ("01/01/1850", None),
+    ("1426377600000", "2015-03-15"), ('="01/07/2007"', "2007-07-01"), ('="30/08/2012"', "2012-08-30"),
+    (' = "01/01/1989" ', "1989-01-01"), ('="13/30/2012"', None), ('"=""01/07/2007"""', "2007-07-01"), ("", None), (None, None), ("31/02/2015", None), ("01/01/1850", None),
     ("01/01/2999", None), ("hola", None), (True, None),
 ])
 def test_fecha_de_inicio(valor, esperado):
@@ -86,7 +111,8 @@ def test_fecha_de_inicio(valor, esperado):
 
 
 @pytest.mark.parametrize("valor, esperado", [
-    (561000, "561000"), (561000.0, "561000"), ("561000", "561000"), (" 4722 ", "4722"), ("479100.0", "479100"),
+    (561000, "561000"), (561000.0, "561000"), ("561000", "561000"), ("62101", None), ("479100.0", "479100"),
+    ("1", None), (1, None), (" 4722 ", None),
     (None, None), ("", None), ("56-10", None), (True, None), ("123456789", None),
 ])
 def test_codigo_sii(valor, esperado):
@@ -170,12 +196,15 @@ def test_similar_por_codigo_sii_frecuente_del_rubro(barrio):
 
 @pytest.mark.django_db
 def test_antiguedad_del_rubro_en_la_comuna_y_periodo(barrio, monkeypatch):
+    original = prc_config.cargar
+    apagada = copy.deepcopy(original())
+    apagada["comercio_cercano"]["antiguedad"]["fecha_verificada"] = False
+    monkeypatch.setattr(prc_config, "cargar", lambda: apagada)
     r = comercio.resumen(LON, LAT, {"palabras_actividad": ["CONFITE"]}, 300, "confites_bebidas", hoy=date(2026, 12, 1))
-    assert r["antiguedad_rubro"] is None                      # fecha_inic sin verificar: no se muestra
+    assert r["antiguedad_rubro"] is None                      # interruptor apagado: no se muestra
     assert r["periodo"] == {"anio": 2026, "semestre": 2}
-    cfg = copy.deepcopy(prc_config.cargar())
-    cfg["comercio_cercano"]["antiguedad"]["fecha_verificada"] = True
-    monkeypatch.setattr(prc_config, "cargar", lambda: cfg)
+    monkeypatch.setattr(prc_config, "cargar", original)
+    assert prc_config.cargar()["comercio_cercano"]["antiguedad"]["fecha_verificada"] is True
     cache.clear()
     r = comercio.resumen(LON, LAT, {"palabras_actividad": ["CONFITE"]}, 300, "confites_bebidas", hoy=date(2026, 12, 1))
     # Toda la comuna (no el radio), sin las 5 MEF: 10 confiterías de 2016 + 1 de 2010 -> más de 10 años

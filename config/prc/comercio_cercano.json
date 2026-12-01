@@ -126,8 +126,8 @@
       "icono": "i-r-canasta",
       "sii": [
         "4711",
-        "4719",
-        "472"
+        "472",
+        "1071"
       ],
       "palabras": [
         "ALMACEN",
@@ -149,7 +149,8 @@
         "CHOCOLAT",
         "ROTISERIA",
         "HUEVO",
-        "POLLERIA"
+        "POLLERIA",
+        "PAN "
       ]
     },
     {
@@ -179,7 +180,6 @@
       "nombre": "Mascotas y plantas",
       "icono": "i-r-huella",
       "sii": [
-        "4776",
         "75"
       ],
       "palabras": [
@@ -264,7 +264,8 @@
         "4752",
         "4753",
         "4759",
-        "4663"
+        "4663",
+        "43"
       ],
       "palabras": [
         "FERRETER",
@@ -428,12 +429,12 @@
   "familia_por_capa": {
     "Alcoholes": "alcohol"
   },
-  "_nota_familias": "Se elige la primera familia cuyo prefijo SII calza (el más largo gana entre familias) y, si el código no calza o no existe, la primera cuyas palabras aparecen en la actividad. Los prefijos SII siguen la codificación CIIU4.CL 2012 que el SII usa desde 2018: PENDIENTE verificar contra los códigos reales del catastro.",
-  "sii_verificado": false,
-  "_nota_sii_verificado": "Mientras sea false, el rubro de cada punto (ícono) sale solo de las palabras de la actividad: los prefijos SII asumen la codificación CIIU4.CL y aún no se comparan con los códigos reales del catastro. Los códigos frecuentes por giro sí se muestran: son empíricos y no dependen de la codificación.",
+  "_nota_familias": "Primero las palabras de la actividad: gana la PRIMERA familia de esta lista cuyas palabras aparecen (el orden importa: 'MINIMARKET Y BOTILLERIA' queda en alcohol porque alcohol va antes). Si ninguna calza, el prefijo SII más largo. Prefijos CIIU4.CL 2012 (1071 panaderías → almacén; 4719 queda sin familia: tiendas no especializadas sin predominio de alimentos).",
+  "sii_verificado": true,
+  "_nota_sii_verificado": "Verificado el 2026-12-01 con los 25 códigos más frecuentes del catastro (unas 5.800 patentes): los de 6 dígitos siguen CIIU4.CL. La cola puede traer códigos antiguos (CIIU3); por eso el código solo completa cuando las palabras de la actividad no bastan. Códigos que no tienen 6 dígitos se descartan.",
   "antiguedad": {
-    "_nota": "Antigüedad del rubro a nivel de comuna (no por radio: un radio móvil permitiría aislar un negocio). Se muestra en tramos, con un mínimo de patentes y sin microempresas familiares ni ambulantes (personas naturales). 'fecha_verificada' pasa a true cuando se confirme el formato de fecha_inic con una muestra real.",
-    "fecha_verificada": false,
+    "_nota": "Antigüedad del rubro a nivel de comuna (no por radio: un radio móvil permitiría aislar un negocio). Se muestra en tramos, con un mínimo de patentes y sin microempresas familiares ni ambulantes (personas naturales). Formato de fecha_inic verificado el 2026-12-01 (dd/mm/aaaa envuelto como =\"…\"). Muchas fechas son 01/01 o 01/07: la precisión real es semestral, suficiente para tramos.",
+    "fecha_verificada": true,
     "minimo": 10,
     "excluir_categorias": [
       "mef",
