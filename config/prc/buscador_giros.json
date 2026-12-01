@@ -22,7 +22,7 @@
   },
   "semantico": {
     "_nota": "Similitud coseno máxima entre la consulta y cada frase del giro. 'prefijo_consulta' y 'prefijo_documento' son para modelos que los piden (p. ej., nomic-embed-text: 'search_query: ' y 'search_document: ').",
-    "activo": false,
+    "activo": true,
     "_nota_activo": "Modo sombra: con false, aunque Ollama esté instalado, los vecinos reciben el modo léxico; 'manage.py evaluar_buscador' sí usa Ollama para medir y calibrar. Pasar a true solo después de fijar pesos y umbral con la calibración y comprobar que el semántico supera al léxico.",
     "modelo": "paraphrase-multilingual",
     "prefijo_consulta": "",
@@ -34,7 +34,8 @@
     "peso_semantico": 0.7,
     "peso_lexico": 0.3,
     "umbral_minimo": 0.45,
-    "_nota_umbrales": "peso_semantico, peso_lexico y umbral_minimo son valores iniciales SIN CALIBRAR. No activar RADAR_OLLAMA=si en producción hasta correr 'manage.py evaluar_buscador --calibrar' en el servidor, fijar aquí los valores medidos y registrar el resultado en el PR."
+    "_calibracion": "2026-12-01 en vm01, paraphrase-multilingual vía Ollama 0.40.17, 1 CPU. Se mantienen los valores del prototipo (0,7/0,3/0,45), fijados antes de mirar el conjunto prueba. Comparación en prueba (49 frases): 0,5/0,40 top1 69,4 % top3 75,5 %; 0,6/0,40 69,4/85,7; 0,6/0,45 67,3/77,6; 0,7/0,45 75,5/85,7; 0,7/0,50 73,5/81,6 (léxico: 53,1/63,3). Con 0,7/0,45 una de las 2 frases sin giro de desarrollo recibe sugerencias (n muy chico; el vecino igual confirma). Una paráfrasis sin palabras en común aparece desde coseno 0,45/0,7 ≈ 0,64. Prueba ya no es ciego: falta un conjunto escrito por Rentas. Latencia p50 ~100 ms, p95 ~140 ms.",
+    "_nota_umbrales": "Calibrados en el servidor (ver _calibracion). Recalibrar con 'manage.py evaluar_buscador --calibrar' si cambia el modelo, los giros o los ejemplos."
   },
   "palabras_vacias": [
     "a", "al", "algo", "con", "de", "del", "el", "en", "es", "esta", "este", "la", "las", "lo", "los", "mi", "mis",

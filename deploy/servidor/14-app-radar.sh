@@ -26,9 +26,10 @@
 #   temporal que sí sale a Internet; después Ollama no tiene salida. Sin Ollama, el buscador funciona en modo léxico.
 #   La imagen es obligatoria y debe ir fijada por versión y digest (revisar la última estable en hub.docker.com):
 #      sudo RADAR_OLLAMA=si RADAR_OLLAMA_IMG=ollama/ollama:X.Y.Z@sha256:<digest> bash 14-app-radar.sh <tar.gz>
-#      Opcionales: RADAR_OLLAMA_MODELO=paraphrase-multilingual   RADAR_OLLAMA_MEM=1g   RADAR_OLLAMA_CPUS=1
-#                  RADAR_OLLAMA_KEEP_ALIVE=5m (en modo sombra el modelo se descarga de la RAM a los 5 min sin uso;
-#                  al activar el modo semántico, usar -1 para que quede cargado)
+#      Opcionales: RADAR_OLLAMA_MODELO=paraphrase-multilingual   RADAR_OLLAMA_CPUS=1
+#                  RADAR_OLLAMA_MEM y RADAR_OLLAMA_KEEP_ALIVE: por defecto salen del paquete. En modo sombra, 1g y 5m
+#                  (el modelo se descarga de la RAM a los 5 min sin uso); con semantico.activo=true, 1280m y -1
+#                  (queda siempre cargado).
 #   Llega en modo sombra (config/prc/buscador_giros.json, semantico.activo=false): los vecinos siguen con el
 #   buscador léxico hasta calibrar. Límites de memoria y CPU para no afectar a las demás apps de la VM.
 #   Antes de abrirlo a vecinos: calibrar los umbrales (el script imprime la calibración) y fijarlos en
@@ -54,9 +55,9 @@ RADAR_PRUEBAS="${RADAR_PRUEBAS:-si}"
 RADAR_OLLAMA="${RADAR_OLLAMA:-no}"
 IMG_OLLAMA="${RADAR_OLLAMA_IMG:-}"   # obligatoria con RADAR_OLLAMA=si: ollama/ollama:X.Y.Z@sha256:...
 MODELO_OLLAMA="${RADAR_OLLAMA_MODELO:-paraphrase-multilingual}"
-MEM_OLLAMA="${RADAR_OLLAMA_MEM:-1g}"
+MEM_OLLAMA="${RADAR_OLLAMA_MEM:-}"           # por defecto: 1g en modo sombra, 1280m con el semántico activo
 CPUS_OLLAMA="${RADAR_OLLAMA_CPUS:-1}"
-KEEP_ALIVE_OLLAMA="${RADAR_OLLAMA_KEEP_ALIVE:-5m}"
+KEEP_ALIVE_OLLAMA="${RADAR_OLLAMA_KEEP_ALIVE:-}"   # por defecto: 5m en modo sombra, -1 con el semántico activo
 GUNICORN_WORKERS="${GUNICORN_WORKERS:-2}"   # VM de 3,8 GB: ~150 MB la app, ~40 MB la base
 GUNICORN_THREADS="${GUNICORN_THREADS:-2}"
 MAXCONN=$(( GUNICORN_WORKERS * GUNICORN_THREADS ))
@@ -81,10 +82,25 @@ IMG="maipu/${APP}:${VERSION}"
 if [[ $RADAR_OLLAMA == si && ! "$IMG_OLLAMA" =~ ^ollama/ollama:[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]{64}$ ]]; then
   echo "Con RADAR_OLLAMA=si, RADAR_OLLAMA_IMG debe fijar versión y digest: ollama/ollama:X.Y.Z@sha256:<64 hex>"; exit 1
 fi
+# Valores por defecto según el paquete: con semantico.activo=true el modelo queda siempre cargado y con más margen
+# (si se descargara de la RAM, la primera búsqueda volvería al modo léxico mientras lo recarga).
+SEM_ACTIVO=$(tar xzOf "$TGZ" --wildcards '*/config/prc/buscador_giros.json' 2>/dev/null \
+  | python3 -c 'import json,sys; print("si" if json.load(sys.stdin)["semantico"]["activo"] is True else "no")' 2>/dev/null || echo "?")
+if [[ $SEM_ACTIVO == "?" ]]; then
+  [[ $RADAR_OLLAMA == si ]] && echo "AVISO: no se pudo leer semantico.activo del paquete; se usan los valores del modo sombra (1g, 5m)"
+  SEM_ACTIVO=no
+fi
+if [[ $SEM_ACTIVO == si ]]; then MEM_OLLAMA="${MEM_OLLAMA:-1280m}"; KEEP_ALIVE_OLLAMA="${KEEP_ALIVE_OLLAMA:-"-1"}"
+else MEM_OLLAMA="${MEM_OLLAMA:-1g}"; KEEP_ALIVE_OLLAMA="${KEEP_ALIVE_OLLAMA:-5m}"; fi
+if [[ $RADAR_OLLAMA == si && $SEM_ACTIVO == si && $KEEP_ALIVE_OLLAMA != "-1" ]]; then
+  echo "AVISO: semántico activo con RADAR_OLLAMA_KEEP_ALIVE=$KEEP_ALIVE_OLLAMA: tras ese tiempo sin uso, la primera búsqueda responde en modo léxico"
+fi
 [[ "$MODELO_OLLAMA" =~ ^[a-z0-9][a-z0-9._-]*(:[a-z0-9._-]+)?$ ]] || { echo "RADAR_OLLAMA_MODELO inválido"; exit 1; }
 [[ "$MEM_OLLAMA" =~ ^[0-9]+[mg]$ ]] || { echo "RADAR_OLLAMA_MEM inválido (p. ej. 1g)"; exit 1; }
 [[ "$CPUS_OLLAMA" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "RADAR_OLLAMA_CPUS inválido (p. ej. 1 o 0.5)"; exit 1; }
 [[ "$KEEP_ALIVE_OLLAMA" =~ ^(-1|[0-9]+[smh])$ ]] || { echo "RADAR_OLLAMA_KEEP_ALIVE inválido (5m, 1h o -1)"; exit 1; }
+# Solo la 1.ª vez. Al subir el tope sobre un contenedor existente no se revisa: el tope no reserva memoria
+# (revisar free -h antes, ver docs/buscador_giros.md).
 if [[ $RADAR_OLLAMA == si ]] && ! docker inspect "maipu-${APP}-ollama" >/dev/null 2>&1; then  # solo la 1.ª vez
   MEM_MB=${MEM_OLLAMA%[mg]}; [[ $MEM_OLLAMA == *g ]] && MEM_MB=$((MEM_MB * 1024))
   NECESARIA_MB=$((MEM_MB + 512))
