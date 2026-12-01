@@ -1,0 +1,468 @@
+{
+  "_nota": "Cómo se agrupan y dibujan las patentes en 'Comercio cercano'. Categoría = tipo de patente (color del ícono y filtro). Familia = rubro aproximado (dibujo del ícono). Cambiar aquí, no en el código. Valores de subtipo verificados en el GIS el 2026-12-01.",
+  "categorias": [
+    {
+      "codigo": "comercial",
+      "nombre": "Comercio",
+      "capa": "Comerciales",
+      "subtipos": [
+        "COMERCIALES"
+      ],
+      "visible_inicial": true,
+      "en_total": true
+    },
+    {
+      "codigo": "mef",
+      "nombre": "Microempresa familiar",
+      "capa": "Comerciales",
+      "subtipos": [
+        "MEF"
+      ],
+      "visible_inicial": true,
+      "en_total": true
+    },
+    {
+      "codigo": "industrial",
+      "nombre": "Industria",
+      "capa": "Industriales",
+      "subtipos": [],
+      "visible_inicial": true,
+      "en_total": true
+    },
+    {
+      "codigo": "alcoholes",
+      "nombre": "Alcoholes",
+      "capa": "Alcoholes",
+      "subtipos": [],
+      "visible_inicial": true,
+      "en_total": true
+    },
+    {
+      "codigo": "cooperativa",
+      "nombre": "Cooperativa",
+      "capa": "Comerciales",
+      "subtipos": [
+        "COOPERATIVA"
+      ],
+      "visible_inicial": true,
+      "en_total": true
+    },
+    {
+      "codigo": "exento",
+      "nombre": "Patente exenta",
+      "capa": "Comerciales",
+      "subtipos": [
+        "EXENTO"
+      ],
+      "visible_inicial": true,
+      "en_total": true
+    },
+    {
+      "codigo": "ambulante",
+      "nombre": "Ambulante",
+      "capa": "Comerciales",
+      "subtipos": [
+        "AMBULANTE"
+      ],
+      "visible_inicial": false,
+      "en_total": false,
+      "_nota": "Puesto en la vía pública: la dirección es donde está instalado. Parte oculto y no suma al total de locales."
+    }
+  ],
+  "categoria_por_defecto": "comercial",
+  "familias": [
+    {
+      "codigo": "alcohol",
+      "nombre": "Alcohol",
+      "icono": "i-r-copa",
+      "sii": [
+        "4722",
+        "5630"
+      ],
+      "palabras": [
+        "BOTILLER",
+        "BAR ",
+        "PUB ",
+        "CERVEC",
+        "LICOR",
+        "VINO",
+        "DISCOTEC",
+        "CABARET",
+        "SCHOP",
+        "CANTINA",
+        "ALCOHOL"
+      ]
+    },
+    {
+      "codigo": "comida",
+      "nombre": "Comida",
+      "icono": "i-r-cubiertos",
+      "sii": [
+        "56"
+      ],
+      "palabras": [
+        "RESTAUR",
+        "FUENTE DE SODA",
+        "COMIDA",
+        "SANDWICH",
+        "PIZZ",
+        "SUSHI",
+        "EMPANAD",
+        "COCINERIA",
+        "POLLO",
+        "ROTISER",
+        "COLACION",
+        "CAFETER",
+        "HELADER",
+        "CAFE ",
+        "FRITURA",
+        "HAMBURGUES",
+        "COMPLETOS"
+      ]
+    },
+    {
+      "codigo": "almacen",
+      "nombre": "Almacén y alimentos",
+      "icono": "i-r-canasta",
+      "sii": [
+        "4711",
+        "4719",
+        "472"
+      ],
+      "palabras": [
+        "ALMACEN",
+        "ABARROTE",
+        "MINIMARKET",
+        "MINI MARKET",
+        "SUPERMERCADO",
+        "VERDUL",
+        "FRUTA",
+        "CARNICER",
+        "PANADER",
+        "AMASANDER",
+        "PASTELER",
+        "CONFITE",
+        "KIOSCO",
+        "BEBIDA",
+        "FIAMBRE",
+        "DULCE",
+        "CHOCOLAT",
+        "ROTISERIA",
+        "HUEVO",
+        "POLLERIA"
+      ]
+    },
+    {
+      "codigo": "salud",
+      "nombre": "Salud",
+      "icono": "i-r-salud",
+      "sii": [
+        "4772",
+        "86"
+      ],
+      "palabras": [
+        "FARMAC",
+        "PERFUMER",
+        "OPTIC",
+        "DENTAL",
+        "MEDIC",
+        "CLINICA",
+        "ORTOPED",
+        "LABORATORIO",
+        "KINESIO",
+        "PSICOLOG",
+        "SALUD"
+      ]
+    },
+    {
+      "codigo": "mascotas",
+      "nombre": "Mascotas y plantas",
+      "icono": "i-r-huella",
+      "sii": [
+        "4776",
+        "75"
+      ],
+      "palabras": [
+        "MASCOTA",
+        "VETERINAR",
+        "FLORER",
+        "VIVERO",
+        "PLANTA",
+        "ACUARIO",
+        "PELUQUERIA CANINA"
+      ]
+    },
+    {
+      "codigo": "belleza",
+      "nombre": "Belleza",
+      "icono": "i-r-tijera",
+      "sii": [
+        "9602"
+      ],
+      "palabras": [
+        "PELUQUER",
+        "BARBER",
+        "BELLEZA",
+        "ESTETIC",
+        "MANICUR",
+        "UNAS",
+        "COSMET",
+        "SPA "
+      ]
+    },
+    {
+      "codigo": "vehiculos",
+      "nombre": "Vehículos",
+      "icono": "i-r-auto",
+      "sii": [
+        "45",
+        "4730"
+      ],
+      "palabras": [
+        "MECANIC",
+        "REPUESTO",
+        "VULCANIZ",
+        "NEUMATIC",
+        "AUTOMOTR",
+        "DESABOLL",
+        "LUBRICENTRO",
+        "LAVADO DE AUTO",
+        "AUTOMOVIL",
+        "VEHICULO",
+        "BICICLET",
+        "COMBUSTIBLE",
+        "SERVICENTRO"
+      ]
+    },
+    {
+      "codigo": "vestuario",
+      "nombre": "Vestuario",
+      "icono": "i-r-ropa",
+      "sii": [
+        "4771",
+        "4782"
+      ],
+      "palabras": [
+        "ROPA",
+        "VESTUARIO",
+        "CALZADO",
+        "ZAPAT",
+        "BOUTIQUE",
+        "TEXTIL",
+        "TELA",
+        "CONFECCION",
+        "COSTURA",
+        "MODISTA",
+        "ACCESORIOS DE VESTIR"
+      ]
+    },
+    {
+      "codigo": "hogar",
+      "nombre": "Hogar y construcción",
+      "icono": "i-r-ladrillos",
+      "sii": [
+        "4752",
+        "4753",
+        "4759",
+        "4663"
+      ],
+      "palabras": [
+        "FERRETER",
+        "MATERIALES DE CONSTRUC",
+        "CONSTRUCCION",
+        "VIDRI",
+        "PINTURA",
+        "MUEBL",
+        "ELECTRODOM",
+        "MENAJE",
+        "BARRACA",
+        "GASFITER",
+        "ELECTRIC"
+      ]
+    },
+    {
+      "codigo": "tecnologia",
+      "nombre": "Tecnología",
+      "icono": "i-r-pantalla",
+      "sii": [
+        "474",
+        "951"
+      ],
+      "palabras": [
+        "CELULAR",
+        "COMPUTA",
+        "TELEFON",
+        "ELECTRONIC",
+        "INTERNET",
+        "CYBER",
+        "TECNOLOG",
+        "INFORMATIC",
+        "FOTOCOPI",
+        "IMPRESION"
+      ]
+    },
+    {
+      "codigo": "educacion",
+      "nombre": "Educación",
+      "icono": "i-r-libro",
+      "sii": [
+        "85",
+        "4761"
+      ],
+      "palabras": [
+        "COLEGIO",
+        "JARDIN INFANTIL",
+        "SALA CUNA",
+        "EDUCAC",
+        "ESCUELA",
+        "LIBRER",
+        "ACADEMIA",
+        "CAPACITAC",
+        "PREUNIVERSITARIO"
+      ]
+    },
+    {
+      "codigo": "alojamiento",
+      "nombre": "Alojamiento",
+      "icono": "i-r-cama",
+      "sii": [
+        "55"
+      ],
+      "palabras": [
+        "HOTEL",
+        "HOSTAL",
+        "MOTEL",
+        "RESIDENCIAL",
+        "APART",
+        "HOSPEDAJE",
+        "PENSION"
+      ]
+    },
+    {
+      "codigo": "oficina",
+      "nombre": "Oficina y servicios",
+      "icono": "i-r-maletin",
+      "sii": [
+        "64",
+        "65",
+        "66",
+        "68",
+        "69",
+        "70",
+        "71",
+        "72",
+        "73",
+        "74",
+        "77",
+        "78",
+        "79",
+        "80",
+        "81",
+        "82"
+      ],
+      "palabras": [
+        "OFICINA",
+        "ADMINISTRATIV",
+        "ASESOR",
+        "CONTAB",
+        "ABOGAD",
+        "CONSULT",
+        "INMOBILIAR",
+        "CORRED",
+        "SEGURO",
+        "ARQUITECT",
+        "INGENIER",
+        "PUBLICIDAD",
+        "AGENCIA",
+        "GESTION",
+        "SERVICIOS PROFESIONALES"
+      ]
+    },
+    {
+      "codigo": "industria",
+      "nombre": "Industria y talleres",
+      "icono": "i-r-fabrica",
+      "sii": [
+        "10",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+        "31",
+        "32",
+        "33"
+      ],
+      "palabras": [
+        "FABRICA",
+        "INDUSTRI",
+        "ELABORACION",
+        "MANUFACTUR",
+        "IMPRENTA",
+        "MAESTRANZA",
+        "TALLER",
+        "MATRICER",
+        "TORNER"
+      ]
+    }
+  ],
+  "familia_por_defecto": {
+    "codigo": "comercio",
+    "nombre": "Otros comercios",
+    "icono": "i-r-bolsa"
+  },
+  "familia_por_capa": {
+    "Alcoholes": "alcohol"
+  },
+  "_nota_familias": "Se elige la primera familia cuyo prefijo SII calza (el más largo gana entre familias) y, si el código no calza o no existe, la primera cuyas palabras aparecen en la actividad. Los prefijos SII siguen la codificación CIIU4.CL 2012 que el SII usa desde 2018: PENDIENTE verificar contra los códigos reales del catastro.",
+  "sii_verificado": false,
+  "_nota_sii_verificado": "Mientras sea false, el rubro de cada punto (ícono) sale solo de las palabras de la actividad: los prefijos SII asumen la codificación CIIU4.CL y aún no se comparan con los códigos reales del catastro. Los códigos frecuentes por giro sí se muestran: son empíricos y no dependen de la codificación.",
+  "antiguedad": {
+    "_nota": "Antigüedad del rubro a nivel de comuna (no por radio: un radio móvil permitiría aislar un negocio). Se muestra en tramos, con un mínimo de patentes y sin microempresas familiares ni ambulantes (personas naturales). 'fecha_verificada' pasa a true cuando se confirme el formato de fecha_inic con una muestra real.",
+    "fecha_verificada": false,
+    "minimo": 10,
+    "excluir_categorias": [
+      "mef",
+      "ambulante"
+    ],
+    "tramos": [
+      {
+        "hasta": 2,
+        "texto": "menos de 2 años"
+      },
+      {
+        "hasta": 5,
+        "texto": "entre 2 y 5 años"
+      },
+      {
+        "hasta": 10,
+        "texto": "entre 5 y 10 años"
+      },
+      {
+        "hasta": null,
+        "texto": "más de 10 años"
+      }
+    ]
+  },
+  "codigos_sii": {
+    "min_patentes": 5,
+    "min_participacion": 0.1,
+    "max": 3,
+    "_nota": "Códigos SII frecuentes entre las patentes de la comuna cuya actividad calza con el giro. Solo agregados."
+  },
+  "nota": "Patentes del catastro municipal. La actividad es texto libre: el rubro y la similitud son aproximados."
+}

@@ -45,58 +45,18 @@
 
     <nav class="pasos" aria-label="Pasos del simulador">
       <ol>
-        <li><button type="button" class="paso-dot" data-ir="1" aria-current="step"><i></i><span>Dónde</span></button></li>
-        <li><button type="button" class="paso-dot" data-ir="2" disabled><i></i><span>Negocio</span></button></li>
+        <li><button type="button" class="paso-dot" data-ir="1" aria-current="step"><i></i><span>Negocio</span></button></li>
+        <li><button type="button" class="paso-dot" data-ir="2" disabled><i></i><span>Dónde</span></button></li>
         <li><button type="button" class="paso-dot" data-ir="3" disabled><i></i><span>Resultado</span></button></li>
       </ol>
     </nav>
 
     <div class="hoja__cuerpo" id="hoja-cuerpo">
-      <!-- PASO 1 -->
+      <!-- PASO 1: QUÉ QUIERES VENDER -->
       <div class="paso" id="paso-1" data-paso="1">
         <p class="ojo">Simulador para emprender · Paso 1 de 3</p>
-        <h1 class="titulo">¿Dónde quieres <em>emprender</em>?</h1>
-        <p class="bajada">Busca la dirección o toca el mapa. Te diremos si tu negocio es compatible con el Plan Regulador.</p>
-
-        <form class="buscador" role="search">
-          <label class="sr" for="q">Dirección en Maipú</label>
-          <svg class="buscador__icono" aria-hidden="true"><use href="#i-buscar"/></svg>
-          <input id="q" name="q" type="search" autocomplete="street-address" enterkeyhint="search"
-                 placeholder="Ej: Av. Pajaritos 1912" minlength="3" maxlength="150"
-                 hx-get="{% url 'web:panel_buscar' %}" hx-trigger="input changed delay:400ms, search"
-                 hx-target="#resultados-busqueda" hx-indicator="#buscando" aria-controls="resultados-busqueda">
-          <span class="cargador cargador--chico htmx-indicator" id="buscando" aria-hidden="true"><i></i><i></i><i></i></span>
-        </form>
-        <div id="resultados-busqueda" class="resultados-busqueda" aria-live="polite"></div>
-
-        <button class="boton boton--suave" type="button" id="btn-ubicacion-2">
-          <svg aria-hidden="true"><use href="#i-gps"/></svg> Usar mi ubicación actual
-        </button>
-
-        <div class="elegido" id="elegido" hidden>
-          <span class="elegido__pin" aria-hidden="true"><svg><use href="#i-pin"/></svg></span>
-          <div>
-            <p class="elegido__titulo" id="elegido-dir">Punto elegido</p>
-            <p class="elegido__sub" id="elegido-sub"></p>
-          </div>
-        </div>
-        <div class="acciones">
-          <button class="boton boton--primario" type="button" id="btn-a-paso-2" disabled>
-            Continuar <svg aria-hidden="true"><use href="#i-flecha"/></svg>
-          </button>
-        </div>
-        <ol class="como como--panel" aria-label="Así funciona">
-          <li><i class="punto punto--mag"></i><div><strong>Elige el lugar</strong><p class="sutil">Dirección o un toque en el mapa.</p></div></li>
-          <li><i class="punto punto--tur"></i><div><strong>Cuéntanos tu negocio</strong><p class="sutil">63 giros de comercio, servicios y hospedaje.</p></div></li>
-          <li><i class="punto punto--ama"></i><div><strong>Recibe tu orientación</strong><p class="sutil">Plan Regulador, condiciones, riesgos y comercio cercano.</p></div></li>
-        </ol>
-      </div>
-
-      <!-- PASO 2 -->
-      <div class="paso" id="paso-2" data-paso="2" hidden>
-        <p class="ojo">Paso 2 de 3</p>
-        <h2 class="titulo">¿Qué negocio quieres <em>abrir</em>?</h2>
-        <p class="bajada" id="paso2-lugar"></p>
+        <h1 class="titulo">¿Qué quieres <em>vender</em>?</h1>
+        <p class="bajada">Cuéntalo con tus palabras o elige de la lista. Luego eliges el lugar y te diremos si el Plan Regulador lo permite.</p>
 
         <div class="chips" role="group" aria-label="Giros frecuentes">
           {% for g in populares %}<button type="button" class="chip" data-giro="{{ g.codigo }}">{{ g.nombre }}</button>{% endfor %}
@@ -138,8 +98,48 @@
           </div>
         </fieldset>
 
+        <ol class="como como--panel" aria-label="Así funciona">
+          <li><i class="punto punto--mag"></i><div><strong>Cuéntanos qué quieres vender</strong><p class="sutil">Con tus palabras o de la lista de giros.</p></div></li>
+          <li><i class="punto punto--tur"></i><div><strong>Elige el lugar</strong><p class="sutil">Dirección o un toque en el mapa.</p></div></li>
+          <li><i class="punto punto--ama"></i><div><strong>Recibe tu orientación</strong><p class="sutil">Plan Regulador, condiciones, riesgos y comercio cercano.</p></div></li>
+        </ol>
         <div class="acciones acciones--fijas">
-          <button class="boton boton--texto" type="button" data-ir="1">Cambiar lugar</button>
+          <button class="boton boton--primario" type="button" id="btn-a-lugar" disabled>
+            Continuar <svg aria-hidden="true"><use href="#i-flecha"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- PASO 2: DÓNDE -->
+      <div class="paso" id="paso-2" data-paso="2" hidden>
+        <p class="ojo">Paso 2 de 3</p>
+        <h2 class="titulo">¿Dónde quieres <em>emprender</em>?</h2>
+        <p class="bajada"><span id="lugar-giro"></span> Busca la dirección o toca el mapa.</p>
+
+        <form class="buscador" role="search">
+          <label class="sr" for="q">Dirección en Maipú</label>
+          <svg class="buscador__icono" aria-hidden="true"><use href="#i-buscar"/></svg>
+          <input id="q" name="q" type="search" autocomplete="street-address" enterkeyhint="search"
+                 placeholder="Ej: Av. Pajaritos 1912" minlength="3" maxlength="150"
+                 hx-get="{% url 'web:panel_buscar' %}" hx-trigger="input changed delay:400ms, search"
+                 hx-target="#resultados-busqueda" hx-indicator="#buscando" aria-controls="resultados-busqueda">
+          <span class="cargador cargador--chico htmx-indicator" id="buscando" aria-hidden="true"><i></i><i></i><i></i></span>
+        </form>
+        <div id="resultados-busqueda" class="resultados-busqueda" aria-live="polite"></div>
+
+        <button class="boton boton--suave" type="button" id="btn-ubicacion-2">
+          <svg aria-hidden="true"><use href="#i-gps"/></svg> Usar mi ubicación actual
+        </button>
+
+        <div class="elegido" id="elegido" hidden>
+          <span class="elegido__pin" aria-hidden="true"><svg><use href="#i-pin"/></svg></span>
+          <div>
+            <p class="elegido__titulo" id="elegido-dir">Punto elegido</p>
+            <p class="elegido__sub" id="elegido-sub"></p>
+          </div>
+        </div>
+        <div class="acciones acciones--fijas">
+          <button class="boton boton--texto" type="button" data-ir="1">Cambiar negocio</button>
           <button class="boton boton--primario" type="button" id="btn-simular" disabled>
             Simular <svg aria-hidden="true"><use href="#i-flecha"/></svg>
           </button>

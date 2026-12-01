@@ -94,25 +94,32 @@ def _coseno(a: Sequence[float], b: Sequence[float]) -> float:
 
 
 class IndiceLexico:
-    """Cobertura ponderada por IDF de las raíces de la consulta en la bolsa de raíces de cada giro."""
+    """Cobertura ponderada por IDF de las raíces de la consulta en la bolsa de raíces de cada giro.
 
-    def __init__(self, frases: dict[str, list[str]], cfg_lex: dict, vacias: frozenset[str]):
+    `vocabulario`: palabras que el catastro de patentes asocia a cada giro (raíz -> palabra), con menos peso que
+    las frases propias del giro (`peso_catastro`). Ver nucleo/vocabulario_catastro.py."""
+
+    def __init__(self, frases: dict[str, list[str]], cfg_lex: dict, vacias: frozenset[str],
+                 vocabulario: dict[str, dict[str, str]] | None = None):
         self.cfg, self.vacias = cfg_lex, vacias
         self.bolsas = {c: {r for f in fs for r in raices(f, vacias)} for c, fs in frases.items()}
+        self.vocabulario = {c: v for c, v in (vocabulario or {}).items() if c in self.bolsas}
         n = len(self.bolsas)
         df: dict[str, int] = {}
-        for bolsa in self.bolsas.values():
-            for r in bolsa:
+        for c, bolsa in self.bolsas.items():
+            for r in bolsa | set(self.vocabulario.get(c, {})):
                 df[r] = df.get(r, 0) + 1
         self.idf = {r: math.log(1 + n / d) for r, d in df.items()}
         self.idf_desconocida = math.log(1 + n)  # una palabra que ningún giro usa pesa como la más rara
 
-    def _coincidencia(self, r: str, bolsa: set[str]) -> float:
+    def _coincidencia(self, r: str, bolsa: set[str], vocab: dict[str, str] | None = None) -> float:
         if r in bolsa:
             return 1.0
         largo = self.cfg["largo_minimo_prefijo"]
         if len(r) >= largo and any(b.startswith(r) or (len(b) >= largo and r.startswith(b)) for b in bolsa):
             return self.cfg["peso_prefijo"]
+        if vocab and r in vocab:
+            return self.cfg["peso_catastro"]
         return 0.0
 
     def puntajes(self, consulta: str) -> dict[str, float]:
@@ -121,7 +128,8 @@ class IndiceLexico:
             return {}
         pesos = {r: self.idf.get(r, self.idf_desconocida) for r in rs}
         total = sum(pesos.values())
-        return {c: sum(pesos[r] * self._coincidencia(r, b) for r in rs) / total for c, b in self.bolsas.items()}
+        return {c: sum(pesos[r] * self._coincidencia(r, b, self.vocabulario.get(c)) for r in rs) / total
+                for c, b in self.bolsas.items()}
 
 
 class IndiceSemantico:
@@ -162,11 +170,11 @@ class BuscadorGiros:
     """
 
     def __init__(self, giros: dict, cfg_b: dict, embebedor: Embebedor | None = None,
-                 reloj=time.monotonic):
+                 reloj=time.monotonic, vocabulario: dict[str, dict[str, str]] | None = None):
         self.giros, self.cfg = giros, cfg_b
         self.vacias = frozenset(sin_tildes(p) for p in cfg_b["palabras_vacias"])
         self.frases = frases_por_giro(giros, cfg_b)
-        self.lexico = IndiceLexico(self.frases, cfg_b["lexico"], self.vacias)
+        self.lexico = IndiceLexico(self.frases, cfg_b["lexico"], self.vacias, vocabulario)
         self.embebedor = embebedor
         self._semantico: IndiceSemantico | None = None
         self._hilo: threading.Thread | None = None
@@ -215,6 +223,9 @@ class BuscadorGiros:
             p = sum(self.lexico._coincidencia(r, bolsa) for r in rs)
             if p > puntaje:
                 mejor, puntaje = f, p
+        if not mejor:  # solo calzó por el vocabulario del catastro: se muestra esa palabra
+            vocab = self.lexico.vocabulario.get(codigo, {})
+            mejor = next((vocab[r] for r in rs if r in vocab), "")
         return mejor
 
     def buscar(self, consulta: str) -> Resultado:

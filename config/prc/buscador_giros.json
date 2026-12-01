@@ -7,7 +7,18 @@
     "_nota": "Puntaje entre 0 y 1: qué parte de la consulta (ponderada por lo informativa que es cada palabra) aparece en las frases del giro. Las palabras se comparan por su raíz (stemmer Snowball en español) y sin tildes.",
     "umbral_minimo": 0.25,
     "peso_prefijo": 0.8,
-    "largo_minimo_prefijo": 4
+    "largo_minimo_prefijo": 4,
+    "peso_catastro": 0.7
+  },
+  "catastro": {
+    "_nota": "Vocabulario del catastro de patentes (nucleo/vocabulario_catastro.py): se recalcula en cada carga del GIS. Una palabra se asocia a un giro si aparece en min_patentes patentes del giro y al menos min_precision de sus apariciones son de ese giro.",
+    "min_patentes": 3,
+    "min_precision": 0.6,
+    "max_giros_por_patente": 2,
+    "largo_minimo": 4,
+    "max_palabras_por_giro": 40,
+    "palabras_excluidas": ["ltda", "limitada", "spa", "eirl", "sociedad", "comercial", "comercializadora", "empresa", "empresas", "servicios", "venta", "ventas", "menor", "mayor", "general", "generales", "otros", "otras", "articulos", "productos"],
+    "_nota_excluidas": "Palabras que nunca entran al vocabulario (razones sociales, palabras genéricas). Rentas puede agregar aquí marcas o nombres que no deban mostrarse."
   },
   "semantico": {
     "_nota": "Similitud coseno máxima entre la consulta y cada frase del giro. 'prefijo_consulta' y 'prefijo_documento' son para modelos que los piden (p. ej., nomic-embed-text: 'search_query: ' y 'search_document: ').",
@@ -43,6 +54,7 @@
     "bazar": ["juguetes"],
     "reparacion_electronica": ["arreglo de televisores"],
     "articulos_salud": ["insumos médicos"],
+    "confites_bebidas": ["chocolatería", "chocolates"],
     "_respaldo": {
       "schopería": "schopería",
       "refrigeradores, lavadoras": "lavadoras y refrigeradores",
@@ -51,7 +63,8 @@
       "tortas, kuchen": "tortas y kuchenes por encargo",
       "juguetes": "venta de juguetes",
       "arreglo de televisores": "arreglo de televisores",
-      "insumos médicos": "insumos médicos"
+      "insumos médicos": "insumos médicos",
+      "chocolatería, chocolates": "chocolate"
     }
   }
 }

@@ -491,10 +491,60 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .marcador-radar__onda:nth-child(2) { animation-delay: .8s; border-color: var(--turquesa); }
 .marcador-radar__onda:nth-child(3) { animation-delay: 1.6s; border-color: var(--amarillo); }
 @keyframes onda { from { transform: scale(1); opacity: .8; } to { transform: scale(3.6); opacity: 0; } }
-.punto-comercio { width: 12px; height: 12px; border-radius: 50%; background: var(--violeta); border: 2px solid #fff; box-shadow: 0 1px 4px rgb(16 23 74 / .35); }
-.punto-comercio--similar { width: 16px; height: 16px; background: var(--magenta); }
+/* Íconos del comercio cercano: el área táctil (.marca-toque) mide 44 px aunque el círculo visible sea menor. */
+.marca-toque { display: grid; place-items: center; }
+.marca { --fondo-marca: var(--violeta); --tinta-marca: #fff; position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fondo-marca); color: var(--tinta-marca); border: 2px solid #fff; box-shadow: 0 1px 2px rgb(16 23 74 / .25), 0 3px 10px rgb(16 23 74 / .25); }
+.marca svg { width: 18px; height: 18px; }
+.marca--comercial { --fondo-marca: var(--violeta); }
+/* Rellenos claros con borde azul (contraste ≥ 3:1 con el mapa, WCAG 1.4.11). Además del color, cada tipo tiene
+   una forma o señal propia: industria cuadrada, MEF con casita, ambulante con borde punteado, exenta con borde
+   doble, cooperativa en blanco; alcoholes siempre con la copa. */
+.marca--mef { --fondo-marca: var(--turquesa); --tinta-marca: var(--azul); border-color: var(--azul); }
+.marca--industrial { --fondo-marca: var(--azul); border-radius: 8px; }
+.marca--alcoholes { --fondo-marca: var(--amarillo); --tinta-marca: var(--azul); border-color: var(--azul); }
+.marca--cooperativa { --fondo-marca: #fff; --tinta-marca: var(--azul); border-color: var(--azul); }
+.marca--exento { --fondo-marca: var(--violeta-suave); --tinta-marca: var(--azul); border: 3px double var(--azul); }
+.marca--ambulante { --fondo-marca: var(--rosa); --tinta-marca: var(--azul); border: 2px dashed var(--azul); }
+.marca--similar { width: 38px; height: 38px; box-shadow: 0 0 0 3px var(--magenta), 0 3px 12px rgb(230 3 128 / .45); }
+.marca--similar svg { width: 20px; height: 20px; }
+.marca__casa { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--azul); color: #fff; border: 1.5px solid #fff; }
+.marca__casa svg { width: 11px; height: 11px; }
+.marca-toque:hover .marca, .marca-toque:focus-visible .marca { transform: scale(1.12); transition: transform var(--t-rapida); }
+.popup-patente { display: grid; gap: 2px; min-width: 160px; }
+.popup-patente__tipo { font-size: .78rem; font-weight: 700; color: var(--violeta); }
+.popup-mover { display: grid; gap: 8px; text-align: center; }
+.popup-mover p { margin: 0; font-weight: 700; }
+/* Filtro por tipo de patente y leyenda de íconos */
+.antiguedad { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; font-size: .9rem; }
+.antiguedad svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.filtro-patentes { margin: 0 0 10px; }
+.filtro-patentes__titulo { margin: 0 0 6px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
+.filtro-patentes__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.filtro { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 2px solid var(--linea); background: #fff; color: var(--tinta); font: inherit; font-size: .86rem; cursor: pointer; }
+.filtro[aria-pressed="true"] { border-color: var(--azul); background: var(--violeta-suave); }
+.filtro[aria-pressed="false"] { color: var(--tinta-3); }
+.filtro[aria-pressed="false"] .filtro__marca { opacity: .35; }
+.filtro__oculto { display: none; font-size: .72rem; }
+.filtro[aria-pressed="false"] .filtro__oculto { display: inline; }
+.filtro:focus-visible { box-shadow: var(--foco); outline: none; }
+.filtro__marca { width: 24px; height: 24px; border-width: 2px; box-shadow: none; }
+.filtro__marca.marca--exento { border: 3px double var(--azul); }
+.filtro__n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.iconos-rubro { margin: 0 0 12px; }
+.iconos-rubro summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; color: var(--violeta); }
+.iconos-rubro__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; font-size: .86rem; }
+.iconos-rubro__lista li { display: flex; align-items: center; gap: 8px; }
+.marca--leyenda { width: 28px; height: 28px; box-shadow: none; flex: none; }
+.marca--leyenda svg { width: 16px; height: 16px; }
+.marca--leyenda.marca--similar { background: #fff; box-shadow: 0 0 0 3px var(--magenta); }
+.codigos-sii { padding: 12px 14px; border-radius: var(--r-m); background: var(--fondo-2); margin: 0 0 12px; }
+.codigos-sii p { margin: 0 0 6px; }
+.codigos-sii ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.codigos-sii__codigo { font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .cluster-radar { display: grid; place-items: center; border-radius: 50%; background: rgb(87 92 164 / .92); color: #fff; font-weight: 700; font-size: .8rem; border: 3px solid #fff; box-shadow: var(--sombra-1); }
-.cluster-radar--similar { background: var(--magenta-fondo); }
+.cluster-radar { position: relative; }
+.cluster-radar--similar { box-shadow: 0 0 0 3px var(--magenta), var(--sombra-1); }
+.cluster-radar__similar { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--magenta-fondo); color: #fff; font-style: normal; font-size: .72rem; border: 2px solid #fff; }
 .leaflet-container { font-family: "Rubik", system-ui, sans-serif; }
 .leaflet-popup-content-wrapper { border-radius: var(--r-m); box-shadow: var(--sombra-2); }
 .leaflet-popup-content { margin: 12px 14px; font-size: .85rem; line-height: 1.4; }
@@ -602,5 +652,6 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .ficha, .uso__sello, .uso--principal, .estados__punto, .dato { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .uso__ir, .usos__nota { display: none !important; }
   .tramite__opciones, .tramite__no { display: none !important; }
+  .filtro-patentes, .iconos-rubro { display: none !important; }
   .tramite__panel[hidden] { display: none !important; }
 }

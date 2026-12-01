@@ -76,3 +76,22 @@ sudo RADAR_SOLO_IPS=no bash 14-app-radar.sh radarmaipu-<commit>.tar.gz
 
 - Incluir los respaldos de `/maipu/backups/postgres/radar-*` en el respaldo externo del servidor.
 - Abrir a Internet cuando el municipio lo decida (ver "Marcha blanca").
+
+## Versión con tipos de patente, código SII y vocabulario del catastro (diciembre 2026)
+
+Esta versión agrega columnas a las patentes (`cod_sii`, `fecha_inicio`) y la tabla del vocabulario del
+catastro. El script aplica las migraciones, pero `cargar_gis --si-vacia` **no recarga** una base que ya tiene
+datos: hasta la próxima carga semanal, esas columnas quedan vacías y el buscador no tiene vocabulario. Para
+tenerlo de inmediato, después del despliegue:
+
+```bash
+sudo docker exec maipu-radar python manage.py cargar_gis   # unos minutos; conserva los puntos re-geocodificados
+```
+
+La salida informa `con_cod_sii`, `con_fecha_inicio` y `vocabulario_giros`: si `con_fecha_inicio` es 0, el
+formato de `fecha_inic` no es el esperado (avisar antes de activar la antigüedad). Los procesos de la app toman
+el vocabulario nuevo solos (revisan cada minuto si hubo una carga), sin reiniciar.
+
+Interruptores en `config/prc/comercio_cercano.json`, ambos en `false` hasta verificar una muestra real:
+`sii_verificado` (rubro de cada ícono a partir del código SII) y `antiguedad.fecha_verificada` (tramo de
+antigüedad del rubro).
