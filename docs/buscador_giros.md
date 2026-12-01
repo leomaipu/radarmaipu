@@ -106,7 +106,8 @@ Con el modelo fuera de la RAM, la primera búsqueda tarda en cargarlo y, mientra
    import http.client, json, time
    c = http.client.HTTPConnection('127.0.0.1', 8000, timeout=10); t = time.time()
    c.request('POST', '/api/giros/sugerir', json.dumps({'q': 'bencinera'}), {'Host': 'localhost', 'Content-Type': 'application/json'})
-   r = json.loads(c.getresponse().read()); print(r['modo'], [s['codigo'] for s in r['sugerencias']], round(time.time() - t, 2), 's')"
+   resp = c.getresponse(); cuerpo = resp.read(); print('HTTP', resp.status, round(time.time() - t, 2), 's')
+   r = json.loads(cuerpo) if resp.status == 200 else {}; print(r.get('modo'), [s['codigo'] for s in r.get('sugerencias', [])])"
    ```
    Los primeros segundos puede responder `lexico` mientras cada proceso arma su índice. Al minuto debe responder `semantico` en menos de 1 s (repetirlo un par de veces: cada proceso de la app arma su propio índice). Repetirlo al día siguiente, sin haber usado el sitio: con `KEEP_ALIVE=-1` debe seguir en `semantico` y sin demora.
 5. Vigilar unos días `docker stats`, el swap de la VM (`free -h`) y la paginación (`vmstat 5 5`: columnas `si`/`so` cercanas a 0). Con el modelo siempre cargado, las demás apps tienen ~0,9 GiB menos. Si Ollama se acerca al tope o la VM empieza a usar más swap, volver a modo sombra: PR con `activo=false` o redesplegar sin `RADAR_OLLAMA=si`.

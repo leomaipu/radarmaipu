@@ -85,7 +85,11 @@ fi
 # Valores por defecto según el paquete: con semantico.activo=true el modelo queda siempre cargado y con más margen
 # (si se descargara de la RAM, la primera búsqueda volvería al modo léxico mientras lo recarga).
 SEM_ACTIVO=$(tar xzOf "$TGZ" --wildcards '*/config/prc/buscador_giros.json' 2>/dev/null \
-  | python3 -c 'import json,sys; print("si" if json.load(sys.stdin)["semantico"]["activo"] is True else "no")' 2>/dev/null || echo no)
+  | python3 -c 'import json,sys; print("si" if json.load(sys.stdin)["semantico"]["activo"] is True else "no")' 2>/dev/null || echo "?")
+if [[ $SEM_ACTIVO == "?" ]]; then
+  [[ $RADAR_OLLAMA == si ]] && echo "AVISO: no se pudo leer semantico.activo del paquete; se usan los valores del modo sombra (1g, 5m)"
+  SEM_ACTIVO=no
+fi
 if [[ $SEM_ACTIVO == si ]]; then MEM_OLLAMA="${MEM_OLLAMA:-1280m}"; KEEP_ALIVE_OLLAMA="${KEEP_ALIVE_OLLAMA:-"-1"}"
 else MEM_OLLAMA="${MEM_OLLAMA:-1g}"; KEEP_ALIVE_OLLAMA="${KEEP_ALIVE_OLLAMA:-5m}"; fi
 if [[ $RADAR_OLLAMA == si && $SEM_ACTIVO == si && $KEEP_ALIVE_OLLAMA != "-1" ]]; then
@@ -95,6 +99,8 @@ fi
 [[ "$MEM_OLLAMA" =~ ^[0-9]+[mg]$ ]] || { echo "RADAR_OLLAMA_MEM inválido (p. ej. 1g)"; exit 1; }
 [[ "$CPUS_OLLAMA" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "RADAR_OLLAMA_CPUS inválido (p. ej. 1 o 0.5)"; exit 1; }
 [[ "$KEEP_ALIVE_OLLAMA" =~ ^(-1|[0-9]+[smh])$ ]] || { echo "RADAR_OLLAMA_KEEP_ALIVE inválido (5m, 1h o -1)"; exit 1; }
+# Solo la 1.ª vez. Al subir el tope sobre un contenedor existente no se revisa: el tope no reserva memoria
+# (revisar free -h antes, ver docs/buscador_giros.md).
 if [[ $RADAR_OLLAMA == si ]] && ! docker inspect "maipu-${APP}-ollama" >/dev/null 2>&1; then  # solo la 1.ª vez
   MEM_MB=${MEM_OLLAMA%[mg]}; [[ $MEM_OLLAMA == *g ]] && MEM_MB=$((MEM_MB * 1024))
   NECESARIA_MB=$((MEM_MB + 512))
