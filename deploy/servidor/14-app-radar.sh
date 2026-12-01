@@ -26,7 +26,9 @@
 #   temporal que sí sale a Internet; después Ollama no tiene salida. Sin Ollama, el buscador funciona en modo léxico.
 #   La imagen es obligatoria y debe ir fijada por versión y digest (revisar la última estable en hub.docker.com):
 #      sudo RADAR_OLLAMA=si RADAR_OLLAMA_IMG=ollama/ollama:X.Y.Z@sha256:<digest> bash 14-app-radar.sh <tar.gz>
-#      Opcionales: RADAR_OLLAMA_MODELO=paraphrase-multilingual   RADAR_OLLAMA_MEM=1g
+#      Opcionales: RADAR_OLLAMA_MODELO=paraphrase-multilingual   RADAR_OLLAMA_MEM=1g   RADAR_OLLAMA_CPUS=1
+#   Llega en modo sombra (config/prc/buscador_giros.json, semantico.activo=false): los vecinos siguen con el
+#   buscador léxico hasta calibrar. Límites de memoria y CPU para no afectar a las demás apps de la VM.
 #   Antes de abrirlo a vecinos: calibrar los umbrales (el script imprime la calibración) y fijarlos en
 #   config/prc/buscador_giros.json.
 set -euo pipefail
@@ -51,6 +53,7 @@ RADAR_OLLAMA="${RADAR_OLLAMA:-no}"
 IMG_OLLAMA="${RADAR_OLLAMA_IMG:-}"   # obligatoria con RADAR_OLLAMA=si: ollama/ollama:X.Y.Z@sha256:...
 MODELO_OLLAMA="${RADAR_OLLAMA_MODELO:-paraphrase-multilingual}"
 MEM_OLLAMA="${RADAR_OLLAMA_MEM:-1g}"
+CPUS_OLLAMA="${RADAR_OLLAMA_CPUS:-1}"
 GUNICORN_WORKERS="${GUNICORN_WORKERS:-2}"   # VM de 3,8 GB: ~150 MB la app, ~40 MB la base
 GUNICORN_THREADS="${GUNICORN_THREADS:-2}"
 MAXCONN=$(( GUNICORN_WORKERS * GUNICORN_THREADS ))
@@ -77,6 +80,14 @@ if [[ $RADAR_OLLAMA == si && ! "$IMG_OLLAMA" =~ ^ollama/ollama:[0-9]+\.[0-9]+\.[
 fi
 [[ "$MODELO_OLLAMA" =~ ^[a-z0-9][a-z0-9._-]*(:[a-z0-9._-]+)?$ ]] || { echo "RADAR_OLLAMA_MODELO inválido"; exit 1; }
 [[ "$MEM_OLLAMA" =~ ^[0-9]+[mg]$ ]] || { echo "RADAR_OLLAMA_MEM inválido (p. ej. 1g)"; exit 1; }
+[[ "$CPUS_OLLAMA" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "RADAR_OLLAMA_CPUS inválido (p. ej. 1 o 0.5)"; exit 1; }
+if [[ $RADAR_OLLAMA == si && -z "$(docker ps -q -f name=^maipu-${APP}-ollama\$)" ]]; then  # solo la 1.ª vez
+  LIBRE_MB=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
+  if (( LIBRE_MB < 1500 )); then
+    echo "Solo hay ${LIBRE_MB} MB de memoria disponible: Ollama necesita ~1 GB y dejaría la VM sin margen."
+    echo "Libera memoria o usa RADAR_OLLAMA_FORZAR=si para continuar igual."; [[ "${RADAR_OLLAMA_FORZAR:-no}" == si ]] || exit 1
+  fi
+fi
 
 [[ -f $IPLIST ]] || { echo "Falta $IPLIST (ejecuta antes 08-observabilidad.sh)"; exit 1; }
 DUENO="$(docker ps --format '{{.Names}} {{.Ports}}' | grep -E "127\.0\.0\.1:${PUERTO}->" | awk '{print $1}' | head -1 || true)"
@@ -199,6 +210,8 @@ if [[ $RADAR_OLLAMA == si ]]; then
     tmpfs: ["/tmp:size=64m"]
     volumes: ["${DATOS_OLLAMA}:/modelos"]
     mem_limit: ${MEM_OLLAMA}
+    memswap_limit: ${MEM_OLLAMA}   # sin swap: si no cabe, se reinicia Ollama y la app sigue en modo léxico
+    cpus: ${CPUS_OLLAMA}
     pids_limit: 200
     healthcheck:
       test: ["CMD", "ollama", "show", "${MODELO_OLLAMA}"]   # responde y tiene el modelo
@@ -306,7 +319,7 @@ if [[ $RADAR_OLLAMA == si ]]; then
     echo "   Descargando el modelo $MODELO_OLLAMA (una vez)"
     TMP_OLL="maipu-${APP}-ollama-descarga-$$"
     docker run -d --rm --name "$TMP_OLL" --network maipu-apps -u 10002:10002 --cap-drop ALL --read-only \
-      --memory "$MEM_OLLAMA" --pids-limit 200 --security-opt no-new-privileges:true \
+      --memory "$MEM_OLLAMA" --cpus "$CPUS_OLLAMA" --pids-limit 200 --security-opt no-new-privileges:true \
       -e HOME=/tmp -e OLLAMA_MODELS=/modelos --tmpfs /tmp:size=64m \
       -v "$DATOS_OLLAMA:/modelos" "$IMG_OLLAMA" serve >/dev/null
     for i in {1..20}; do docker exec "$TMP_OLL" ollama list >/dev/null 2>&1 && break; sleep 1; done

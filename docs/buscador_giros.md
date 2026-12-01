@@ -31,10 +31,21 @@ Advertencias:
 - La medición honesta requiere un conjunto **nuevo y ciego** de unas 50 frases escritas por funcionarios de Rentas o tomadas de consultas reales. Se pasa con `--frases`.
 - Las frases "sin giro" son pocas (2 en desarrollo y 1 en prueba): la tasa de rechazo no es concluyente.
 
-## Activar Ollama en el servidor
+## Activar Ollama en el servidor (modo sombra primero)
 
-1. Desplegar con `RADAR_OLLAMA=si` y la imagen fijada por versión y digest: `RADAR_OLLAMA_IMG=ollama/ollama:X.Y.Z@sha256:...`.
-2. El script descarga el modelo una vez (`paraphrase-multilingual`, Apache 2.0, ~0,6 GB), levanta Ollama en la red interna e imprime la medición y la calibración.
-3. Elegir `peso_semantico` (y `peso_lexico` = 1 − peso_semantico) y `umbral_minimo` con la tabla de calibración y fijarlos en `config/prc/buscador_giros.json`. Los valores actuales **no están calibrados**. La calibración usa el conjunto `validacion` si viene en el archivo (`--frases`), y si no, desarrollo sin las frases copiadas como ejemplos.
-4. Medir con el conjunto ciego de Rentas y registrar el resultado aquí antes de abrir el buscador a los vecinos.
-5. Comparar otros modelos sin tocar producción: `python manage.py evaluar_buscador --modelo bge-m3` (con el modelo ya descargado).
+1. Obtener la imagen fijada por versión y digest. La v0.40.17 salió el 10-11-2026; usar una versión estable de al menos 2 semanas:
+   ```bash
+   sudo docker pull ollama/ollama:0.40.17
+   sudo docker inspect --format '{{index .RepoDigests 0}}' ollama/ollama:0.40.17
+   ```
+2. Desplegar con Ollama:
+   ```bash
+   sudo RADAR_OLLAMA=si RADAR_OLLAMA_IMG='ollama/ollama:0.40.17@sha256:<digest>' bash 14-app-radar.sh <paquete>
+   ```
+   - Límites: 1 GB de RAM sin swap y 1 CPU (`RADAR_OLLAMA_MEM`, `RADAR_OLLAMA_CPUS`).
+   - La primera vez, el script se detiene si la VM tiene menos de 1,5 GB disponibles (se puede forzar con `RADAR_OLLAMA_FORZAR=si`).
+   - El modelo (`paraphrase-multilingual`, Apache 2.0, ~0,6 GB) se descarga una sola vez.
+3. Llega en **modo sombra** (`semantico.activo=false`): los vecinos siguen con el modo léxico. El script imprime la medición y la tabla de calibración, que usan Ollama.
+4. Con la tabla, fijar `peso_semantico`, `peso_lexico` (= 1 − peso) y `umbral_minimo`. Pasar `activo` a `true` solo si el semántico supera al léxico. Va en un PR, como siempre.
+5. Vigilar memoria y CPU unos días: `sudo docker stats maipu-radar-ollama`. Si estorba a otras apps, se desactiva redesplegando sin `RADAR_OLLAMA=si` (el contenedor se elimina; la app sigue en modo léxico).
+6. Comparar otros modelos sin tocar producción: `python manage.py evaluar_buscador --modelo bge-m3` (con el modelo ya descargado).
