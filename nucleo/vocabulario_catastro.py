@@ -37,7 +37,7 @@ def codigos_frecuentes(conteo: Counter, total: int, cfg_sii: dict) -> list[dict]
 def calcular(registros: Iterable[tuple[str | None, str | None]], giros: dict, vacias: Iterable[str], cfg_cat: dict,
              cfg_sii: dict) -> dict[str, dict[str, str]]:
     """{giro: {raíz: palabra}} a partir de (actividad, cod_sii) de las patentes visibles."""
-    vacias = frozenset(sin_tildes(v) for v in vacias)
+    vacias = frozenset(sin_tildes(v) for v in [*vacias, *cfg_cat.get("palabras_excluidas", [])])
     regs = [(normalizar(a), a, c) for a, c in registros if a]
     claves = {g: _claves(d.get("palabras_actividad") or []) for g, d in giros.items()}
     # 1.ª pasada: giros por palabras y códigos SII frecuentes de cada giro
@@ -54,16 +54,18 @@ def calcular(registros: Iterable[tuple[str | None, str | None]], giros: dict, va
     superficie: dict[str, Counter] = defaultdict(Counter)
     for gs, (_, original, cod) in zip(por_palabra, regs):
         gs = gs | {g for g, cods in frecuentes.items() if cod and cod in cods}
-        if not gs or len(gs) > cfg_cat["max_giros_por_patente"]:
-            continue
+        # La precisión se mide contra TODAS las patentes con la palabra, también las que no calzan con ningún giro.
         palabras = [p for p in sin_tildes(original).split() if len(p) >= cfg_cat["largo_minimo"]]
         vistas = {}
         for p in palabras:
             for r in raices(p, vacias):
                 if len(r) >= cfg_cat["largo_minimo"] - 1:
                     vistas.setdefault(r, p)
+        asignable = bool(gs) and len(gs) <= cfg_cat["max_giros_por_patente"]
         for r, p in vistas.items():
             total[r] += 1
+            if not asignable:
+                continue
             superficie[r][p] += 1
             for g in gs:
                 por_giro[g][r] += 1

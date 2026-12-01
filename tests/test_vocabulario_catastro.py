@@ -15,7 +15,7 @@ SII = CFG["comercio_cercano"]["codigos_sii"]
 
 REGISTROS = (
     [("VENTA DE CONFITES Y CHOCOLATES", "472100")] * 4          # confites -> 'chocolat'
-    + [("VENTA DE BOMBONES FINOS", "472100")] * 3               # sin 'CONFITE', pero con el código frecuente
+    + [("VENTA DE ALFAJORES FINOS", "472100")] * 3               # sin 'CONFITE', pero con el código frecuente
     + [("VENTA DE CONFITES", "472100")] * 3
     + [("VENTA DE ROPA AMERICANA", "477100")] * 5               # vestuario: 'venta' es común a todos
     + [("CONFITES Y BAZAR Y PELUQUERIA Y FERRETERIA", None)] * 5  # calza con demasiados giros: se descarta
@@ -29,7 +29,7 @@ def vocab():
 def test_palabras_propias_del_giro_y_por_codigo_sii():
     v = vocab()
     assert "chocolat" in v["confites_bebidas"] and v["confites_bebidas"]["chocolat"] == "chocolates"
-    assert any(p == "bombones" for p in v["confites_bebidas"].values())   # entró por el código SII frecuente
+    assert any(p == "alfajores" for p in v["confites_bebidas"].values())   # entró por el código SII frecuente
     assert "american" in v.get("vestuario_calzado", {})
 
 
@@ -47,11 +47,11 @@ def test_minimo_de_patentes():
 
 
 def test_el_buscador_encuentra_chocolate():
-    sin = BuscadorGiros(GIROS, CB).buscar("bombones")
+    sin = BuscadorGiros(GIROS, CB).buscar("alfajores")
     assert sin.sugerencias == []
     con = BuscadorGiros(GIROS, CB, vocabulario=vocab())
-    res = con.buscar("bombones")
-    assert res.sugerencias[0].codigo == "confites_bebidas" and res.sugerencias[0].frase == "bombones"
+    res = con.buscar("alfajores")
+    assert res.sugerencias[0].codigo == "confites_bebidas" and res.sugerencias[0].frase == "alfajores"
     # 'chocolate' lo resuelven los ejemplos (reporte de la Municipalidad), con o sin catastro
     assert BuscadorGiros(GIROS, CB).buscar("chocolate").sugerencias[0].codigo == "confites_bebidas"
 
@@ -68,6 +68,33 @@ def test_recalcular_y_leer_desde_la_base():
     buscador_mod.reiniciar()
     try:
         b = buscador_mod.crear(url="")
-        assert b.buscar("bombones").sugerencias[0].codigo == "confites_bebidas"
+        assert b.buscar("alfajores").sugerencias[0].codigo == "confites_bebidas"
+    finally:
+        buscador_mod.reiniciar()
+
+
+def test_palabras_excluidas_no_entran():
+    regs = [("CONFITES Y CHOCOLATES LTDA", None)] * 5
+    v = vocabulario_catastro.calcular(regs, GIROS, CB["palabras_vacias"], CB["catastro"], SII)
+    assert "ltda" not in v["confites_bebidas"] and "chocolat" in v["confites_bebidas"]
+
+
+def test_la_precision_cuenta_patentes_que_no_calzan_con_ningun_giro():
+    """'premium' aparece 3 veces en confites y 10 en patentes sin giro: no es propia de confites."""
+    regs = [("CONFITES PREMIUM", None)] * 3 + [("ARRIENDO PREMIUM DE ESPACIOS", None)] * 10
+    v = vocabulario_catastro.calcular(regs, GIROS, CB["palabras_vacias"], CB["catastro"], SII)
+    assert "premium" not in v.get("confites_bebidas", {})
+
+
+@pytest.mark.django_db
+def test_el_buscador_se_reconstruye_cuando_hay_una_carga_nueva(monkeypatch):
+    from territorio.models import CargaGIS
+    buscador_mod.reiniciar()
+    try:
+        primero = buscador_mod.buscador()
+        assert buscador_mod.buscador() is primero
+        CargaGIS.objects.create(fase="lista_sin_regeocodificar")   # el cron semanal deja esta fase
+        monkeypatch.setattr(buscador_mod, "REVISAR_CADA_S", 0)
+        assert buscador_mod.buscador() is not primero
     finally:
         buscador_mod.reiniciar()

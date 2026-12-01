@@ -201,3 +201,13 @@ def test_filtro_de_tipo_de_patente(pagina):
     assert pagina.locator("#mapa .marca--comercial").count() == 0
     b.click()
     assert b.get_attribute("aria-pressed") == "true"
+
+
+def test_marcas_del_informe_no_estorban_al_elegir_otro_lugar(pagina):
+    """Las marcas del informe anterior no deben capturar el toque cuando se elige otro lugar."""
+    pagina.goto(BASE + "?lat=-33.48&lon=-70.761&giro=bazar")
+    esperar_informe(pagina)
+    pagina.click("#informe [data-ir='2']")
+    pagina.wait_for_selector("#paso-2:not([hidden])")
+    assert pagina.locator("#mapa .marca-toque, #mapa .cluster-radar").count() == 0
+    pagina.click(".paso-dot[data-ir='3']") if pagina.is_enabled(".paso-dot[data-ir='3']") else None

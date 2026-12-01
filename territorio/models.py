@@ -86,6 +86,14 @@ class CargaGIS(models.Model):
     conteos = models.JSONField(default=dict, blank=True)
     error = models.TextField(blank=True, default="")
 
+    @classmethod
+    def version_vigente(cls) -> str:
+        """Identifica la última carga terminada (cualquier fase 'lista…'): cambia con cada carga del GIS y sirve
+        para invalidar cachés y reconstruir el buscador en todos los procesos."""
+        ultima = (cls.objects.filter(fase__startswith="lista").order_by("-fin", "-id")
+                  .values_list("id", flat=True).first())
+        return str(ultima or 0)
+
     class Meta:
         ordering = ["-inicio"]
         verbose_name = "carga del GIS"

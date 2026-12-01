@@ -62,6 +62,9 @@ def cargar(client: httpx.Client) -> dict:
         Calle.objects.bulk_create(calles, batch_size=2000)
         Barrio.objects.bulk_create([Barrio(id_barrio=r["ID_BARRIO"], nombre=r["BARRIO"]) for r in recs["barrio"]])
     conteos["conservadas_regeocodificadas"] = sum(1 for p in nuevas if p.coords_origen)
+    # Para verificar formatos: cuántos códigos SII y fechas de inicio se pudieron leer.
+    conteos["con_cod_sii"] = sum(1 for p in nuevas if p.cod_sii)
+    conteos["con_fecha_inicio"] = sum(1 for p in nuevas if p.fecha_inicio)
     conteos["vocabulario_giros"] = vocabulario.recalcular()
     return conteos
 

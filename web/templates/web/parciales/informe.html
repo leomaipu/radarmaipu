@@ -80,9 +80,9 @@
       <div class="cifra"><span class="cifra__valor" data-contar="{{ c.total }}">{{ c.total }}</span><span class="cifra__texto">patentes vigentes a menos de {{ c.radio_m|floatformat:0 }} m</span></div>
       {% if c.similares is not None %}<div class="cifra cifra--mag"><span class="cifra__valor" data-contar="{{ c.similares }}">{{ c.similares }}</span><span class="cifra__texto">de rubro similar</span></div>{% endif %}
     </div>
-    {% with a=c.antiguedad_similares|default:c.antiguedad_todas %}{% if a %}
-    <p class="antiguedad"><svg aria-hidden="true"><use href="#i-cond"/></svg><span>{% if c.antiguedad_similares %}Los negocios de rubro similar{% else %}Los negocios de la zona{% endif %} llevan <strong>{{ a.mediana_anios|floatformat:"-1" }} años</strong> funcionando (mediana de {{ a.n }} patentes con fecha de inicio).</span></p>
-    {% endif %}{% endwith %}
+    {% if c.antiguedad_rubro %}
+    <p class="antiguedad"><svg aria-hidden="true"><use href="#i-cond"/></svg><span>En Maipú, la mitad de los negocios de este rubro lleva <strong>{{ c.antiguedad_rubro.texto }}</strong> funcionando o más. <span class="sutil">(Según {{ c.antiguedad_rubro.n }} patentes de toda la comuna, sin microempresas familiares.)</span></span></p>
+    {% endif %}
 
     {% if c.categorias %}
     <div class="filtro-patentes" role="group" aria-label="Qué mostrar en el mapa" data-filtro-patentes>
@@ -90,7 +90,7 @@
       <div class="filtro-patentes__chips">
         {% for k in c.categorias %}
         <button type="button" class="filtro" data-categoria="{{ k.codigo }}" data-nombre="{{ k.nombre }}" aria-pressed="{% if k.visible_inicial %}true{% else %}false{% endif %}">
-          <span class="filtro__marca marca marca--{{ k.codigo }}" aria-hidden="true"></span>{{ k.nombre }} <span class="filtro__n">{{ k.n }}</span>
+          <span class="filtro__marca marca marca--{{ k.codigo }}" aria-hidden="true"></span>{{ k.nombre }} <span class="filtro__n">{{ k.n }}</span><span class="filtro__oculto" data-oculto>oculto</span>
         </button>
         {% endfor %}
       </div>

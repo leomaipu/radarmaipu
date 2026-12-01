@@ -1,8 +1,8 @@
 """Comercio cercano: patentes vigentes en un radio, por tipo de patente y rubro, y señales agregadas del rubro.
 
-Lo que se entrega por punto: posición, actividad, dirección, tipo de patente, rubro aproximado y si es de rubro
-similar. El código SII y la fecha de inicio solo se usan agregados (códigos frecuentes del rubro y antigüedad
-mediana con un mínimo de patentes): nunca salen por patente.
+Por punto se entrega: posición, actividad, dirección, tipo de patente, rubro aproximado y si es de rubro
+similar. El código SII y la fecha de inicio nunca salen por patente: solo se usan a nivel de comuna (códigos
+SII frecuentes del rubro y tramo de antigüedad, con mínimo de patentes y sin personas naturales).
 """
 from __future__ import annotations
 
@@ -13,21 +13,11 @@ from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
 from django.core.cache import cache
-from django.db.models import Max
 
 from nucleo import prc_config, vocabulario_catastro
-from nucleo.clasificacion_patentes import Clasificador, antiguedad, contiene
+from nucleo.clasificacion_patentes import Clasificador, contiene, tramo_antiguedad
 from nucleo.dominios import cargar as dominios
 from territorio.models import CargaGIS, Patente
-
-def clasificador() -> Clasificador:
-    return Clasificador(prc_config.cargar()["comercio_cercano"])
-
-
-def _version_catastro() -> str:
-    """Cambia con cada carga del GIS: invalida los agregados en caché."""
-    ultima = CargaGIS.objects.filter(fase="lista").values_list("id", flat=True).first()
-    return str(ultima or Patente.objects.count())
 
 
 def patentes_cerca(lon: float, lat: float, radio_m: float):
@@ -40,7 +30,7 @@ def patentes_cerca(lon: float, lat: float, radio_m: float):
 
 def periodo_catastro() -> dict | None:
     """Año y semestre más recientes del catastro (los campos vienen como texto en una capa y número en otras)."""
-    clave = f"periodo_catastro:{_version_catastro()}"
+    clave = f"periodo_catastro:{CargaGIS.version_vigente()}"
     datos = cache.get(clave)
     if datos is None:
         anios = [a for a in Patente.objects.values_list("anio", flat=True).distinct() if str(a or "").isdigit()]
@@ -54,20 +44,32 @@ def periodo_catastro() -> dict | None:
     return datos or None
 
 
-def codigos_frecuentes(codigo_giro: str, palabras: list[str], cfg_sii: dict) -> list[dict]:
-    """Códigos SII más frecuentes entre las patentes de la comuna cuya actividad calza con el giro (agregado)."""
+def agregados_rubro(codigo_giro: str, palabras: list[str], cfg: dict, hoy: date) -> dict:
+    """Señales del rubro en toda la comuna: códigos SII frecuentes y tramo de antigüedad (en caché por carga)."""
+    vacio = {"codigos_sii": [], "antiguedad": None}
     if not palabras:
-        return []
-    clave = f"codigos_giro:{codigo_giro}:{_version_catastro()}"
+        return vacio
+    clave = f"rubro:{codigo_giro}:{hoy.year}:{CargaGIS.version_vigente()}"
     datos = cache.get(clave)
     if datos is None:
-        conteo = Counter()
+        clas, cfg_ant = Clasificador(cfg), cfg["antiguedad"]
+        conteo, filas = Counter(), []
         ocultos = dominios()["estados_ocultos"]
-        for actividad, cod in (Patente.objects.exclude(estado_pat__in=ocultos)
-                               .exclude(cod_sii__isnull=True).values_list("actividad", "cod_sii").iterator()):
-            if contiene(actividad, palabras):
+        for actividad, cod, capa, sub, inicio in (Patente.objects.exclude(estado_pat__in=ocultos)
+                                                 .values_list("actividad", "cod_sii", "capa", "subtipo_pa", "fecha_inicio")
+                                                 .iterator()):
+            filas.append((actividad, cod, capa, sub, inicio))
+            if cod and contiene(actividad, palabras):
                 conteo[cod] += 1
-        datos = vocabulario_catastro.codigos_frecuentes(conteo, sum(conteo.values()), cfg_sii)
+        codigos = vocabulario_catastro.codigos_frecuentes(conteo, sum(conteo.values()), cfg["codigos_sii"])
+        similares_cod = {c["codigo"] for c in codigos}
+        antig = None
+        if cfg_ant["fecha_verificada"]:
+            fechas = [ini for act, cod, capa, sub, ini in filas
+                      if clas.categoria(capa, sub) not in cfg_ant["excluir_categorias"]
+                      and (contiene(act, palabras) or (cod and cod in similares_cod))]
+            antig = tramo_antiguedad(fechas, hoy, cfg_ant)
+        datos = {"codigos_sii": codigos, "antiguedad": antig}
         cache.set(clave, datos, 86400)
     return datos
 
@@ -78,11 +80,11 @@ def resumen(lon: float, lat: float, giro: dict, radio_m: float, codigo_giro: str
     clas = Clasificador(cfg)
     hoy = hoy or date.today()
     palabras = giro.get("palabras_actividad") or []
-    frecuentes = codigos_frecuentes(codigo_giro, palabras, cfg["codigos_sii"]) if codigo_giro else []
-    codigos_similares = {c["codigo"] for c in frecuentes}
+    rubro = agregados_rubro(codigo_giro, palabras, cfg, hoy) if codigo_giro else {"codigos_sii": [], "antiguedad": None}
+    codigos_similares = {c["codigo"] for c in rubro["codigos_sii"]}
     cats = {c["codigo"]: c for c in cfg["categorias"]}
     por_categoria: Counter = Counter()
-    total, similares, puntos, fechas_todas, fechas_similares = 0, [], [], [], []
+    total, similares, puntos = 0, [], []
     for p in patentes_cerca(lon, lat, radio_m):
         cat = clas.categoria(p.capa, p.subtipo_pa)
         fam = clas.familia(p.actividad, p.cod_sii, p.capa)
@@ -90,14 +92,11 @@ def resumen(lon: float, lat: float, giro: dict, radio_m: float, codigo_giro: str
         por_categoria[cat] += 1
         if cats[cat]["en_total"]:
             total += 1
-            fechas_todas.append(p.fecha_inicio)
             if similar:
                 similares.append(p)
-                fechas_similares.append(p.fecha_inicio)
         if len(puntos) < max_puntos:
             puntos.append({"lon": round(p.geom.x, 6), "lat": round(p.geom.y, 6), "s": similar, "c": cat, "f": fam,
                            "a": (p.actividad or "Sin actividad registrada")[:80], "d": p.direccion or ""})
-    minimo = cfg["antiguedad_minimo"]
     periodo = periodo_catastro()
     return {
         "radio_m": radio_m,
@@ -112,9 +111,8 @@ def resumen(lon: float, lat: float, giro: dict, radio_m: float, codigo_giro: str
         "ejemplos_similares": [{"actividad": p.actividad, "direccion": p.direccion, "distancia_m": round(p.dist.m, 1),
                                 "lon": p.geom.x, "lat": p.geom.y, "categoria": cats[clas.categoria(p.capa, p.subtipo_pa)]["nombre"]}
                                for p in similares[:maximo]],
-        "antiguedad_similares": antiguedad(fechas_similares, hoy, minimo) if palabras else None,
-        "antiguedad_todas": antiguedad(fechas_todas, hoy, minimo),
-        "codigos_sii_frecuentes": frecuentes,
+        "antiguedad_rubro": rubro["antiguedad"],
+        "codigos_sii_frecuentes": rubro["codigos_sii"],
         "periodo": periodo,
         "puntos": puntos,
         "puntos_total": sum(por_categoria.values()),

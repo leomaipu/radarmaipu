@@ -37,6 +37,8 @@
   let capaPRC = null;
   // Un solo grupo (no se superponen dos capas de grupos). Un grupo con negocios de rubro similar lleva borde
   // magenta y cuántos hay. Nunca menos de 44 px: se tocan con el dedo en tablet.
+  // Grupos y marcas fuera del orden de tabulación: la alternativa accesible es la lista del informe.
+  if (L.MarkerCluster) L.MarkerCluster.mergeOptions({ keyboard: false });
   const capaComercio = L.markerClusterGroup({
     showCoverageOnHover: false, maxClusterRadius: 80, spiderfyOnMaxZoom: true, spiderfyDistanceMultiplier: 1.8,
     iconCreateFunction: (c) => {
@@ -183,6 +185,8 @@
       });
       cuerpo.scrollTop = 0;
       if (!panelLateral()) altura("media");
+      // Las marcas del informe solo están en el paso 3: fuera de él no deben estorbar al elegir el lugar.
+      if (n === 3 && informeVigente()) dibujarComercio(); else limpiarComercio();
       if (foco) {
         const destino = n === 3 ? $("#informe") || $("#resultado") : $(`#paso-${n} .titulo`);
         if (destino) { destino.setAttribute("tabindex", "-1"); destino.focus({ preventScroll: true }); }
@@ -505,6 +509,10 @@
       b.setAttribute("aria-pressed", String(estado.categorias[k]));
     });
     return estado.categorias;
+  }
+  function limpiarComercio() {
+    capaComercio.clearLayers();
+    marcadoresComercio = [];
   }
   function dibujarComercio() {
     capaComercio.clearLayers();

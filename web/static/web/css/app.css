@@ -496,11 +496,14 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .marca { --fondo-marca: var(--violeta); --tinta-marca: #fff; position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fondo-marca); color: var(--tinta-marca); border: 2px solid #fff; box-shadow: 0 1px 2px rgb(16 23 74 / .25), 0 3px 10px rgb(16 23 74 / .25); }
 .marca svg { width: 18px; height: 18px; }
 .marca--comercial { --fondo-marca: var(--violeta); }
-.marca--mef { --fondo-marca: var(--turquesa); --tinta-marca: var(--azul); }
-.marca--industrial { --fondo-marca: var(--azul); }
-.marca--alcoholes { --fondo-marca: var(--amarillo); --tinta-marca: var(--azul); }
-.marca--cooperativa { --fondo-marca: #fff; --tinta-marca: var(--violeta); border-color: var(--violeta); }
-.marca--exento { --fondo-marca: var(--violeta-suave); --tinta-marca: var(--azul); border-color: var(--violeta); }
+/* Rellenos claros con borde azul (contraste ≥ 3:1 con el mapa, WCAG 1.4.11). Además del color, cada tipo tiene
+   una forma o señal propia: industria cuadrada, MEF con casita, ambulante con borde punteado, exenta con borde
+   doble, cooperativa en blanco; alcoholes siempre con la copa. */
+.marca--mef { --fondo-marca: var(--turquesa); --tinta-marca: var(--azul); border-color: var(--azul); }
+.marca--industrial { --fondo-marca: var(--azul); border-radius: 8px; }
+.marca--alcoholes { --fondo-marca: var(--amarillo); --tinta-marca: var(--azul); border-color: var(--azul); }
+.marca--cooperativa { --fondo-marca: #fff; --tinta-marca: var(--azul); border-color: var(--azul); }
+.marca--exento { --fondo-marca: var(--violeta-suave); --tinta-marca: var(--azul); border: 3px double var(--azul); }
 .marca--ambulante { --fondo-marca: var(--rosa); --tinta-marca: var(--azul); border: 2px dashed var(--azul); }
 .marca--similar { width: 38px; height: 38px; box-shadow: 0 0 0 3px var(--magenta), 0 3px 12px rgb(230 3 128 / .45); }
 .marca--similar svg { width: 20px; height: 20px; }
@@ -521,7 +524,8 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .filtro[aria-pressed="true"] { border-color: var(--azul); background: var(--violeta-suave); }
 .filtro[aria-pressed="false"] { color: var(--tinta-3); }
 .filtro[aria-pressed="false"] .filtro__marca { opacity: .35; }
-.filtro[aria-pressed="false"]::after { content: "oculto"; font-size: .72rem; }
+.filtro__oculto { display: none; font-size: .72rem; }
+.filtro[aria-pressed="false"] .filtro__oculto { display: inline; }
 .filtro:focus-visible { box-shadow: var(--foco); outline: none; }
 .filtro__marca { width: 24px; height: 24px; border-width: 2px; box-shadow: none; }
 .filtro__n { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -647,5 +651,6 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .ficha, .uso__sello, .uso--principal, .estados__punto, .dato { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .uso__ir, .usos__nota { display: none !important; }
   .tramite__opciones, .tramite__no { display: none !important; }
+  .filtro-patentes, .iconos-rubro { display: none !important; }
   .tramite__panel[hidden] { display: none !important; }
 }

@@ -34,8 +34,9 @@ class Clasificador:
         self.familias = {f["codigo"]: f for f in cfg["familias"]}
         self.familias[cfg["familia_por_defecto"]["codigo"]] = cfg["familia_por_defecto"]
         # (prefijo, familia) del más largo al más corto: '4722' (alcohol) gana sobre '472' (almacén).
+        # Sin verificar la codificación SII del catastro, el rubro sale solo de las palabras de la actividad.
         self._prefijos = sorted(((p, f["codigo"]) for f in cfg["familias"] for p in f.get("sii", [])),
-                                key=lambda x: -len(x[0]))
+                                key=lambda x: -len(x[0])) if cfg.get("sii_verificado") else []
 
     def categoria(self, capa: str, subtipo: str | None) -> str:
         s = normalizar(subtipo) or None
@@ -78,9 +79,12 @@ def anios_desde(inicio: date | None, hoy: date) -> float | None:
     return (hoy - inicio).days / 365.25
 
 
-def antiguedad(fechas: Iterable[date | None], hoy: date, minimo: int) -> dict | None:
-    """Mediana de años de funcionamiento. Solo con `minimo` fechas o más: con menos no se informa (privacidad y ruido)."""
+def tramo_antiguedad(fechas: Iterable[date | None], hoy: date, cfg_ant: dict) -> dict | None:
+    """Tramo ('entre 5 y 10 años') de la mediana de años de funcionamiento. Nunca una cifra exacta y solo con
+    `minimo` fechas o más: una cifra exacta sobre pocos negocios permitiría reconocer a uno."""
     anios = [a for a in (anios_desde(f, hoy) for f in fechas) if a is not None]
-    if len(anios) < minimo:
+    if len(anios) < cfg_ant["minimo"]:
         return None
-    return {"mediana_anios": round(median(anios), 1), "n": len(anios)}
+    m = median(anios)
+    tramo = next(t for t in cfg_ant["tramos"] if t["hasta"] is None or m < t["hasta"])
+    return {"texto": tramo["texto"], "n": len(anios)}

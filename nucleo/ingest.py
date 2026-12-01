@@ -14,12 +14,15 @@ _FECHA_YMD = re.compile(r"^(\d{4})-?(\d{2})-?(\d{2})")
 
 
 def fecha_iso(valor) -> str | None:
-    """Fecha de inicio de la patente en formato ISO. Acepta dd/mm/aaaa, dd-mm-aaaa, aaaa-mm-dd, aaaammdd y
-    milisegundos de época (fechas de ArcGIS). Devuelve None si no es una fecha plausible."""
-    if valor is None or valor == "":
+    """Fecha de inicio de la patente en formato ISO. Acepta dd/mm/aaaa (formato chileno; PENDIENTE confirmar con
+    una muestra real que no sea mm/dd), dd-mm-aaaa, aaaa-mm-dd, aaaammdd y milisegundos de época (fechas de
+    ArcGIS, como número o como texto). Devuelve None si no es una fecha plausible."""
+    if valor is None or valor == "" or isinstance(valor, bool):
         return None
+    if isinstance(valor, str) and valor.strip().lstrip("-").isdigit() and len(valor.strip()) >= 11:
+        valor = int(valor.strip())  # milisegundos de época escritos como texto
     try:
-        if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+        if isinstance(valor, (int, float)):
             d = datetime.fromtimestamp(valor / 1000, tz=timezone.utc).date() if abs(valor) > 10**10 else None
             if d is None and 19000101 <= valor <= 21001231:
                 d = date(int(valor) // 10000, int(valor) // 100 % 100, int(valor) % 100)
@@ -43,6 +46,8 @@ def codigo_sii(valor) -> str | None:
     if valor is None or isinstance(valor, bool):
         return None
     texto = str(int(valor)) if isinstance(valor, float) and valor.is_integer() else str(valor).strip()
+    if texto.endswith(".0") and texto[:-2].isdigit():  # "479100.0": número guardado como texto
+        texto = texto[:-2]
     return texto if texto.isdigit() and 1 <= len(texto) <= 8 else None
 
 
@@ -70,10 +75,11 @@ def normalize_patente(feature: dict, layer: str) -> dict | None:
     geom = feature.get("geometry") or {}
     if "x" not in geom or "y" not in geom:
         return None
-    attrs = filter_attributes(feature.get("attributes", {}), PATENTE_PUBLIC_FIELDS)
-    attrs = {k: clean_text(v) for k, v in attrs.items()}
-    attrs["cod_sii"] = codigo_sii(attrs.get("cod_sii"))
-    attrs["fecha_inic"] = fecha_iso(attrs.get("fecha_inic"))
+    crudos = filter_attributes(feature.get("attributes", {}), PATENTE_PUBLIC_FIELDS)
+    attrs = {k: clean_text(v) for k, v in crudos.items()}
+    # Código y fecha se interpretan sobre el valor original (número o texto), no sobre el texto limpio.
+    attrs["cod_sii"] = codigo_sii(crudos.get("cod_sii"))
+    attrs["fecha_inic"] = fecha_iso(crudos.get("fecha_inic"))
     attrs["estado_normalizado"] = estado_normalizado(attrs.get("estado_pat"))
     attrs["Status_DESC"] = descripcion_status(attrs.get("Status"))
     # ArcGIS entrega x/y = "NaN" si la dirección no se geocodificó. Se conserva el registro

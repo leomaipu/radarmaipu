@@ -16,7 +16,9 @@
     "min_precision": 0.6,
     "max_giros_por_patente": 2,
     "largo_minimo": 4,
-    "max_palabras_por_giro": 40
+    "max_palabras_por_giro": 40,
+    "palabras_excluidas": ["ltda", "limitada", "spa", "eirl", "sociedad", "comercial", "comercializadora", "empresa", "empresas", "servicios", "venta", "ventas", "menor", "mayor", "general", "generales", "otros", "otras", "articulos", "productos"],
+    "_nota_excluidas": "Palabras que nunca entran al vocabulario (razones sociales, palabras genéricas). Rentas puede agregar aquí marcas o nombres que no deban mostrarse."
   },
   "semantico": {
     "_nota": "Similitud coseno máxima entre la consulta y cada frase del giro. 'prefijo_consulta' y 'prefijo_documento' son para modelos que los piden (p. ej., nomic-embed-text: 'search_query: ' y 'search_document: ').",

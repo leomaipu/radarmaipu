@@ -259,7 +259,7 @@
     {
       "codigo": "hogar",
       "nombre": "Hogar y construcción",
-      "icono": "i-r-martillo",
+      "icono": "i-r-ladrillos",
       "sii": [
         "4752",
         "4753",
@@ -422,15 +422,42 @@
   ],
   "familia_por_defecto": {
     "codigo": "comercio",
-    "nombre": "Comercio",
+    "nombre": "Otros comercios",
     "icono": "i-r-bolsa"
   },
   "familia_por_capa": {
     "Alcoholes": "alcohol"
   },
   "_nota_familias": "Se elige la primera familia cuyo prefijo SII calza (el más largo gana entre familias) y, si el código no calza o no existe, la primera cuyas palabras aparecen en la actividad. Los prefijos SII siguen la codificación CIIU4.CL 2012 que el SII usa desde 2018: PENDIENTE verificar contra los códigos reales del catastro.",
-  "antiguedad_minimo": 5,
-  "_nota_antiguedad": "La antigüedad mediana (desde fecha_inic) se informa solo con 5 o más patentes con fecha: con menos se podría identificar a un negocio.",
+  "sii_verificado": false,
+  "_nota_sii_verificado": "Mientras sea false, el rubro de cada punto (ícono) sale solo de las palabras de la actividad: los prefijos SII asumen la codificación CIIU4.CL y aún no se comparan con los códigos reales del catastro. Los códigos frecuentes por giro sí se muestran: son empíricos y no dependen de la codificación.",
+  "antiguedad": {
+    "_nota": "Antigüedad del rubro a nivel de comuna (no por radio: un radio móvil permitiría aislar un negocio). Se muestra en tramos, con un mínimo de patentes y sin microempresas familiares ni ambulantes (personas naturales). 'fecha_verificada' pasa a true cuando se confirme el formato de fecha_inic con una muestra real.",
+    "fecha_verificada": false,
+    "minimo": 10,
+    "excluir_categorias": [
+      "mef",
+      "ambulante"
+    ],
+    "tramos": [
+      {
+        "hasta": 2,
+        "texto": "menos de 2 años"
+      },
+      {
+        "hasta": 5,
+        "texto": "entre 2 y 5 años"
+      },
+      {
+        "hasta": 10,
+        "texto": "entre 5 y 10 años"
+      },
+      {
+        "hasta": null,
+        "texto": "más de 10 años"
+      }
+    ]
+  },
   "codigos_sii": {
     "min_patentes": 5,
     "min_participacion": 0.1,
