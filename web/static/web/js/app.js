@@ -35,17 +35,18 @@
   mapa.attributionControl.setPrefix(false);
 
   let capaPRC = null;
-  // Dos grupos: el de rubro similar (magenta) nunca se mezcla con el resto (violeta).
-  const grupoComercio = (similar) => L.markerClusterGroup({
-    showCoverageOnHover: false, maxClusterRadius: 50, spiderfyOnMaxZoom: true, spiderfyDistanceMultiplier: 1.8,
+  // Un solo grupo (no se superponen dos capas de grupos). Un grupo con negocios de rubro similar lleva borde
+  // magenta y cuántos hay. Nunca menos de 44 px: se tocan con el dedo en tablet.
+  const capaComercio = L.markerClusterGroup({
+    showCoverageOnHover: false, maxClusterRadius: 80, spiderfyOnMaxZoom: true, spiderfyDistanceMultiplier: 1.8,
     iconCreateFunction: (c) => {
       const n = c.getChildCount();
-      const t = n < 10 ? 44 : n < 100 ? 48 : 54;  // nunca menos de 44 px: se tocan con el dedo en tablet
-      return L.divIcon({ html: `<span>${n}</span>`, className: `cluster-radar${similar ? " cluster-radar--similar" : ""}`, iconSize: [t, t] });
+      const sim = c.getAllChildMarkers().filter((m) => m.options.similar).length;
+      const t = n < 10 ? 44 : n < 100 ? 48 : 54;
+      const extra = sim ? `<i class="cluster-radar__similar" aria-hidden="true">${sim}</i>` : "";
+      return L.divIcon({ html: `<span>${n}</span>${extra}`, className: `cluster-radar${sim ? " cluster-radar--similar" : ""}`, iconSize: [t, t] });
     },
   }).addTo(mapa);
-  const capaComercio = grupoComercio(false);
-  const capaSimilares = grupoComercio(true);
 
   const iconoRadar = L.divIcon({
     className: "", iconSize: [22, 22], iconAnchor: [11, 11],
@@ -507,7 +508,6 @@
   }
   function dibujarComercio() {
     capaComercio.clearLayers();
-    capaSimilares.clearLayers();
     marcadoresComercio = [];
     const nodo = $("#puntos-comercio");
     if (!nodo) return;
@@ -528,16 +528,14 @@
       return m;
     });
     const mostrar = marcadoresComercio.filter((m) => visibles[m.options.categoria] !== false);
-    capaComercio.addLayers(mostrar.filter((m) => !m.options.similar));
-    capaSimilares.addLayers(mostrar.filter((m) => m.options.similar));
+    capaComercio.addLayers(mostrar);
   }
   // Toque cerca de un ícono o grupo (hasta 28 px): se abre ese ícono en vez de mover el punto elegido.
   function marcaCercana(puntoPantalla, tolerancia = 28) {
     let mejor = null, dist = tolerancia;
     marcadoresComercio.forEach((m) => {
-      const grupo = m.options.similar ? capaSimilares : capaComercio;
-      if (!grupo.hasLayer(m)) return;
-      const vis = grupo.getVisibleParent(m);
+      if (!capaComercio.hasLayer(m)) return;
+      const vis = capaComercio.getVisibleParent(m);
       if (!vis) return;
       const d = mapa.latLngToContainerPoint(vis.getLatLng()).distanceTo(puntoPantalla);
       if (d < dist) { dist = d; mejor = vis; }

@@ -537,7 +537,9 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .codigos-sii ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .codigos-sii__codigo { font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .cluster-radar { display: grid; place-items: center; border-radius: 50%; background: rgb(87 92 164 / .92); color: #fff; font-weight: 700; font-size: .8rem; border: 3px solid #fff; box-shadow: var(--sombra-1); }
-.cluster-radar--similar { background: var(--magenta-fondo); }
+.cluster-radar { position: relative; }
+.cluster-radar--similar { box-shadow: 0 0 0 3px var(--magenta), var(--sombra-1); }
+.cluster-radar__similar { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--magenta-fondo); color: #fff; font-style: normal; font-size: .72rem; border: 2px solid #fff; }
 .leaflet-container { font-family: "Rubik", system-ui, sans-serif; }
 .leaflet-popup-content-wrapper { border-radius: var(--r-m); box-shadow: var(--sombra-2); }
 .leaflet-popup-content { margin: 12px 14px; font-size: .85rem; line-height: 1.4; }
