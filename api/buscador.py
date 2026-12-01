@@ -4,6 +4,7 @@ from __future__ import annotations
 import threading
 
 from django.conf import settings
+from django.db import DatabaseError
 
 from nucleo import prc_config
 from nucleo.buscador_giros import BuscadorGiros
@@ -22,7 +23,16 @@ def crear(cfg: dict | None = None, url: str | None = None, modelo: str | None = 
         cs = cb["semantico"]
         embebedor = OllamaEmbebedor(url, modelo or settings.RADAR["OLLAMA_MODELO"] or cs["modelo"],
                                     cs["timeout_s"], cs["pausa_tras_falla_s"], cs["timeout_indexacion_s"])
-    return BuscadorGiros(cfg["giros"]["giros"], cb, embebedor)
+    return BuscadorGiros(cfg["giros"]["giros"], cb, embebedor, vocabulario=_vocabulario())
+
+
+def _vocabulario() -> dict[str, dict[str, str]]:
+    """Vocabulario del catastro (se recalcula en cada carga del GIS). Sin base o sin carga: vacío."""
+    try:
+        from territorio import vocabulario
+        return vocabulario.leer()
+    except DatabaseError:
+        return {}
 
 
 def buscador() -> BuscadorGiros:

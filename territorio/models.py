@@ -38,6 +38,9 @@ class Patente(models.Model):
     tipo_paten = models.CharField(max_length=80, blank=True, null=True)
     subtipo_pa = models.CharField(max_length=80, blank=True, null=True)
     actividad = models.TextField(blank=True, null=True)
+    # Uso interno y agregado (rubro aproximado, códigos frecuentes, antigüedad): nunca se entregan por patente.
+    cod_sii = models.CharField(max_length=8, blank=True, null=True, db_index=True)
+    fecha_inicio = models.DateField(null=True, blank=True)
     anio = models.CharField(max_length=8, blank=True, null=True)
     semestre = models.CharField(max_length=4, blank=True, null=True)
     status = models.CharField(max_length=4, blank=True, null=True)
@@ -62,6 +65,17 @@ class Patente(models.Model):
         if self.coords_origen:
             d["coords_origen"] = self.coords_origen
         return {k: v for k, v in d.items() if v is not None or k in ("lon", "lat")}
+
+
+class VocabularioGiro(models.Model):
+    """Palabras del catastro asociadas a cada giro (agregado; se recalcula en cada carga del GIS)."""
+    giro = models.CharField(max_length=40, db_index=True)
+    raiz = models.CharField(max_length=40)
+    palabra = models.CharField(max_length=60)
+
+    class Meta:
+        verbose_name = "palabra del catastro por giro"
+        verbose_name_plural = "vocabulario del catastro por giro"
 
 
 class CargaGIS(models.Model):

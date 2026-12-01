@@ -164,7 +164,7 @@ def construir_informe(lat: float, lon: float, giro: str, escala: str | None, fre
     # Pendiente: el modelo del panel no distingue régimen, así que estos documentos se muestran en todos.
     inf["checklist_rentas"]["adicionales"] = checklist_para(giro, g["clase"], g["alcohol"])
     try:
-        inf["comercio_cercano"] = comercio.resumen(lon, lat, g, settings.RADAR["RADIO_COMERCIO_M"])
+        inf["comercio_cercano"] = comercio.resumen(lon, lat, g, settings.RADAR["RADIO_COMERCIO_M"], giro)
     except Exception:  # la base puede no estar cargada aún: el informe se entrega igual
         inf["comercio_cercano"] = {"estado": "NO_DISPONIBLE"}
     return inf

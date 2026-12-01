@@ -68,7 +68,7 @@ def semantico(**kw):
 # ——— Datos de evaluación ———
 
 def test_frases_de_evaluacion_son_validas():
-    assert len(FRASES) == 100 and len({f["frase"] for f in FRASES}) == 100
+    assert len(FRASES) == 101 and len({f["frase"] for f in FRASES}) == 101
     assert sum(f["conjunto"] == "prueba" for f in FRASES) == 50
     for f in FRASES:
         assert set(f["esperado"]) <= set(GIROS), f["frase"]
@@ -296,6 +296,7 @@ def sin_ollama(settings):
     buscador_mod.reiniciar()
 
 
+@pytest.mark.django_db
 def test_composicion_sin_url_es_lexica_y_con_url_usa_ollama(sin_ollama):
     assert buscador_mod.crear(url="").embebedor is None
     b = buscador_mod.crear(url="http://ollama:11434", modelo="bge-m3")
@@ -340,6 +341,7 @@ def test_el_registro_de_acceso_no_guarda_parametros():
     assert "%(U)s" in fmt and "%(r)s" not in fmt and "%(q)s" not in fmt
 
 
+@pytest.mark.django_db
 def test_comando_de_evaluacion(sin_ollama, capsys):
     call_command("evaluar_buscador", "--url", "")
     salida = capsys.readouterr().out
@@ -348,6 +350,7 @@ def test_comando_de_evaluacion(sin_ollama, capsys):
     assert "peso_sem  umbral  top1%" in capsys.readouterr().out
 
 
+@pytest.mark.django_db
 def test_calibrar_no_modifica_la_configuracion_cargada():
     antes = copy.deepcopy(CB)
     call_command("evaluar_buscador", "--url", "", "--calibrar", "--json")
@@ -365,7 +368,7 @@ def test_calibrar_recombina_pesos_sin_consultar_de_nuevo():
     excluir = set(CB["ejemplos"]["_respaldo"].values())
     tabla = ev.calibrar(b, FRASES, [0.1, 0.5], [0.5, 0.9], "desarrollo", excluir)
     assert [(f["peso_semantico"], f["umbral"]) for f in tabla] == [(0.5, 0.1), (0.5, 0.5), (0.9, 0.1), (0.9, 0.5)]
-    assert tabla[0]["frases"] == 50 - len(excluir)
+    assert tabla[0]["frases"] == sum(f["conjunto"] == "desarrollo" for f in FRASES) - len(excluir)
     assert emb.llamadas - antes == tabla[0]["frases"]  # una consulta por frase, no una por combinación
 
 

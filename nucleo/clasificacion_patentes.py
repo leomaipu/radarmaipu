@@ -1,0 +1,86 @@
+"""Clasificación de patentes para 'Comercio cercano': categoría (tipo de patente) y familia (rubro aproximado).
+
+Reglas en config/prc/comercio_cercano.json. La familia sale del código SII cuando calza con algún prefijo (el más
+largo gana) y, si no, de palabras en la actividad, que es texto libre. Es una aproximación para dibujar el mapa:
+no clasifica legalmente a nadie.
+"""
+from __future__ import annotations
+
+from datetime import date
+from statistics import median
+from typing import Iterable
+
+from .busqueda import normalizar
+
+
+def contiene(actividad: str | None, palabras: Iterable[str]) -> bool:
+    """Prefijo de palabra ('FARMAC' calza con 'FARMACIA'); si la clave termina en espacio, palabra completa."""
+    texto = f" {normalizar(actividad)} "
+    for p in palabras:
+        clave = normalizar(p)
+        if clave and (f" {clave} " in texto if p.endswith(" ") else f" {clave}" in texto):
+            return True
+    return False
+
+
+class Clasificador:
+    def __init__(self, cfg: dict):
+        self.cfg = cfg
+        self.categorias = cfg["categorias"]
+        self._por_capa_subtipo = {}
+        for c in self.categorias:
+            for s in c["subtipos"] or [None]:
+                self._por_capa_subtipo[(c["capa"], s)] = c["codigo"]
+        self.familias = {f["codigo"]: f for f in cfg["familias"]}
+        self.familias[cfg["familia_por_defecto"]["codigo"]] = cfg["familia_por_defecto"]
+        # (prefijo, familia) del más largo al más corto: '4722' (alcohol) gana sobre '472' (almacén).
+        self._prefijos = sorted(((p, f["codigo"]) for f in cfg["familias"] for p in f.get("sii", [])),
+                                key=lambda x: -len(x[0]))
+
+    def categoria(self, capa: str, subtipo: str | None) -> str:
+        s = normalizar(subtipo) or None
+        return (self._por_capa_subtipo.get((capa, s)) or self._por_capa_subtipo.get((capa, None))
+                or self.cfg["categoria_por_defecto"])
+
+    def familia(self, actividad: str | None, cod_sii: str | None, capa: str | None = None) -> str:
+        if capa in self.cfg.get("familia_por_capa", {}):
+            return self.cfg["familia_por_capa"][capa]
+        if cod_sii:
+            for prefijo, codigo in self._prefijos:
+                if cod_sii.startswith(prefijo):
+                    return codigo
+        for f in self.cfg["familias"]:
+            if contiene(actividad, f["palabras"]):
+                return f["codigo"]
+        return self.cfg["familia_por_defecto"]["codigo"]
+
+    def validar(self) -> list[str]:
+        errores = []
+        codigos = [c["codigo"] for c in self.categorias]
+        if len(set(codigos)) != len(codigos):
+            errores.append("categorías repetidas")
+        if self.cfg["categoria_por_defecto"] not in codigos:
+            errores.append("categoria_por_defecto desconocida")
+        for capa, fam in self.cfg.get("familia_por_capa", {}).items():
+            if fam not in self.familias:
+                errores.append(f"familia_por_capa {capa}: familia desconocida {fam}")
+        for f in self.cfg["familias"]:
+            if not f["icono"].startswith("i-r-"):
+                errores.append(f"{f['codigo']}: el ícono debe ser un símbolo i-r-*")
+            if any(not p.isdigit() for p in f.get("sii", [])):
+                errores.append(f"{f['codigo']}: prefijo SII no numérico")
+        return errores
+
+
+def anios_desde(inicio: date | None, hoy: date) -> float | None:
+    if inicio is None or inicio > hoy:
+        return None
+    return (hoy - inicio).days / 365.25
+
+
+def antiguedad(fechas: Iterable[date | None], hoy: date, minimo: int) -> dict | None:
+    """Mediana de años de funcionamiento. Solo con `minimo` fechas o más: con menos no se informa (privacidad y ruido)."""
+    anios = [a for a in (anios_desde(f, hoy) for f in fechas) if a is not None]
+    if len(anios) < minimo:
+        return None
+    return {"mediana_anios": round(median(anios), 1), "n": len(anios)}

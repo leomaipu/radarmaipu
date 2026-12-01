@@ -82,7 +82,8 @@ def panel_informe(request):
     if frente is not None and (len(frente) > 20 or not frente.replace("-", "").replace(".", "").replace("_", "").isalnum()):
         return HttpResponseBadRequest("Vía inválida")
     inf = construir_informe(lat, lon, giro, escala, frente)
-    puntos = inf.get("comercio_cercano", {}).get("puntos", [])
+    cc = inf.get("comercio_cercano", {})
+    puntos = {"puntos": cc.get("puntos", []), "familias": cc.get("familias", [])}
     otros = informe_mod.evaluar_otros(inf, cfg, lenguaje()["giros_referencia"], escala)
     return render(request, "web/parciales/informe.html", {
         "inf": inf, "vm": presentar(inf, otros=otros, cfg=cfg), "escala": escala or "",

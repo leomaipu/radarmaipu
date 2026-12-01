@@ -1,5 +1,5 @@
 {
- "_nota": "Frases de vecinos para medir el buscador de giros. 'esperado' son los giros aceptables (vacío: Radar no tiene ese giro y debe decir que no lo encuentra). 'desarrollo' se usa para ajustar sinónimos, ejemplos y pesos; 'prueba' NO se mira al ajustar: sirve para medir de verdad. La partición se hizo alternando antes de ajustar nada.",
+ "_nota": "Frases de vecinos para medir el buscador de giros. 'esperado' son los giros aceptables (vacío: Radar no tiene ese giro y debe decir que no lo encuentra). 'desarrollo' se usa para ajustar sinónimos, ejemplos y pesos; 'prueba' NO se mira al ajustar: sirve para medir de verdad. La partición se hizo alternando antes de ajustar nada. Las frases con 'origen' vienen de consultas reales reportadas y se suman a 'desarrollo'.",
  "frases": [
   {
    "frase": "quiero poner un almacén en mi casa",
@@ -712,6 +712,14 @@
     "confites_bebidas"
    ],
    "conjunto": "prueba"
+  },
+  {
+   "frase": "chocolate",
+   "esperado": [
+    "confites_bebidas"
+   ],
+   "conjunto": "desarrollo",
+   "origen": "reporte de la Municipalidad, 2026-12-01"
   }
  ]
 }
