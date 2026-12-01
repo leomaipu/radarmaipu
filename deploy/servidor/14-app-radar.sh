@@ -89,7 +89,8 @@ if [[ $RADAR_OLLAMA == si ]] && ! docker inspect "maipu-${APP}-ollama" >/dev/nul
   MEM_MB=${MEM_OLLAMA%[mg]}; [[ $MEM_OLLAMA == *g ]] && MEM_MB=$((MEM_MB * 1024))
   NECESARIA_MB=$((MEM_MB + 512))
   LIBRE_MB=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
-  DISCO_MB=$(df -Pm /var/lib/docker 2>/dev/null | awk 'NR==2 {print $4}')
+  RAIZ_DOCKER=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
+  DISCO_MB=$(df -Pm "$RAIZ_DOCKER" 2>/dev/null | awk 'NR==2 {print $4}' || true)
   if (( LIBRE_MB < NECESARIA_MB )) || (( ${DISCO_MB:-0} < 5120 )); then
     echo "Ollama necesita ${NECESARIA_MB} MB de RAM disponible y 5 GB de disco; hay ${LIBRE_MB} MB y ${DISCO_MB:-?} MB."
     echo "Libera recursos o usa RADAR_OLLAMA_FORZAR=si para continuar igual."; [[ "${RADAR_OLLAMA_FORZAR:-no}" == si ]] || exit 1
