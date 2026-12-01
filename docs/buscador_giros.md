@@ -23,13 +23,37 @@ Set: `tests/datos/frases_giros.json`, 100 frases (50 de desarrollo y 50 de prueb
 | Filtro actual por texto exacto | prueba | — | 14,3 % |
 | Léxico | desarrollo (usado para ajustar) | 93,8 % | 100 % |
 | Léxico | prueba | 53,1 % | 63,3 % |
-| Semántico | — | por medir en el servidor | por medir |
+| Semántico (Ollama, 0,7/0,45) | prueba | 75,5 % | 85,7 % |
 
 Advertencias:
 
 - Las frases las escribió la misma persona que ajustó el buscador. El conjunto "prueba" ya se miró una vez, así que dejó de ser ciego.
 - La medición honesta requiere un conjunto **nuevo y ciego** de unas 50 frases escritas por funcionarios de Rentas o tomadas de consultas reales. Se pasa con `--frases`.
 - Las frases "sin giro" son pocas (2 en desarrollo y 1 en prueba): la tasa de rechazo no es concluyente.
+
+### Calibración (2026-12-01, vm01)
+
+Medido con `paraphrase-multilingual` en Ollama 0.40.17, con 1 CPU. Latencia por consulta: p50 ~100 ms y p95 ~140 ms.
+
+| Peso semántico / umbral | Desarrollo top1 / top3 | Prueba top1 / top3 | Frases sin giro rechazadas (desarrollo / prueba) |
+|---|---|---|---|
+| 0,5 / 0,40 | 93,9 / 100 | 69,4 / 75,5 | 2 de 2 / 1 de 1 |
+| 0,6 / 0,40 | 93,9 / 100 | 69,4 / 85,7 | 2 de 2 / 1 de 1 |
+| 0,6 / 0,45 | 93,9 / 100 | 67,3 / 77,6 | 2 de 2 / 1 de 1 |
+| **0,7 / 0,45** (vigente) | 89,8 / 100 | **75,5 / 85,7** | 1 de 2 / 1 de 1 |
+| 0,7 / 0,50 | 89,8 / 98,0 | 73,5 / 81,6 | 2 de 2 / 1 de 1 |
+| Léxico | 93,8 / 100 | 53,1 / 63,3 | — |
+
+- Se mantienen los valores del prototipo (0,7 / 0,3 / 0,45). Se fijaron antes de mirar el conjunto "prueba", así que su resultado ahí es el menos sesgado de la tabla.
+- Los valores más bajos ganan en desarrollo (el conjunto usado para ajustar) y pierden en prueba: es sobreajuste.
+- Costo: con 0,7 / 0,45, "lentes ópticos" o "tatuajes" (frases sin giro en Radar) recibe una sugerencia. Son 2 frases y el vecino igual confirma el giro.
+- Una paráfrasis sin palabras en común con el giro aparece desde coseno 0,45 / 0,7 ≈ 0,64.
+- Después de esta comparación el conjunto "prueba" ya no es ciego. La medición definitiva sigue pendiente: hace falta un conjunto escrito por Rentas.
+
+### Memoria
+
+- Con el modelo cargado, Ollama usó 903 MiB de un límite de 1 GiB (88 %): quedan ~120 MiB de margen.
+- La VM tiene 3,8 GiB de RAM; durante la medición había 1,5 GiB disponibles y 1 GiB de swap en uso.
 
 ## Activar Ollama en el servidor (modo sombra primero)
 
@@ -45,7 +69,7 @@ Advertencias:
    ```
    - Límites: 1 GB de RAM sin swap y 1 CPU (`RADAR_OLLAMA_MEM`, `RADAR_OLLAMA_CPUS`).
    - La primera vez, el script se detiene si la VM tiene menos de RAM disponible que el límite + 512 MB, o menos de 5 GB de disco (se puede forzar con `RADAR_OLLAMA_FORZAR=si`).
-   - En modo sombra el modelo sale de la RAM a los 5 minutos sin uso (`RADAR_OLLAMA_KEEP_ALIVE=5m`). Al activar el semántico, redesplegar con `RADAR_OLLAMA_KEEP_ALIVE=-1`.
+   - En modo sombra el modelo sale de la RAM a los 5 minutos sin uso (`RADAR_OLLAMA_KEEP_ALIVE=5m`). Al activar el semántico, redesplegar con `RADAR_OLLAMA_KEEP_ALIVE=-1` (ver "Activar para los vecinos").
    - Conviene desplegar fuera de horario: medir y calibrar ocupa 1 CPU durante decenas de segundos.
    - El modelo (`paraphrase-multilingual`, Apache 2.0, ~0,6 GB) se descarga una sola vez.
 3. Llega en **modo sombra** (`semantico.activo=false`): los vecinos siguen con el modo léxico. El script imprime la medición y la tabla de calibración, que usan Ollama.
@@ -54,3 +78,32 @@ Advertencias:
    - Para desactivar: redesplegar sin `RADAR_OLLAMA=si` (el contenedor se elimina; la app sigue en modo léxico).
    - Para recuperar el disco: `sudo docker rmi ollama/ollama:0.40.17` y `sudo rm -rf /maipu/data/radar-ollama`.
 6. Comparar otros modelos sin tocar producción: `python manage.py evaluar_buscador --modelo bge-m3` (con el modelo ya descargado).
+
+## Activar para los vecinos (`semantico.activo=true`)
+
+Con el modelo fuera de la RAM, la primera búsqueda tarda en cargarlo y, mientras tanto, responde el modo léxico. Por eso, al activar, el modelo queda siempre cargado y con más margen de memoria.
+
+1. Antes de desplegar, revisar:
+   ```bash
+   free -h          # con Ollama cargado (~0,9 GiB): "available" >= (RADAR_OLLAMA_MEM − 0,9 GiB) + 512 MB; con 1280m, ~0,9 GiB
+   df -h /          # al menos 2 GB libres
+   ```
+2. Desplegar con el modelo siempre cargado:
+   ```bash
+   sudo RADAR_OLLAMA=si RADAR_OLLAMA_IMG='<la misma imagen fijada>' RADAR_OLLAMA_KEEP_ALIVE=-1 RADAR_OLLAMA_MEM=1280m bash 14-app-radar.sh <paquete>
+   ```
+   `RADAR_OLLAMA_MEM` es un tope, no una reserva: Ollama sigue usando ~0,9 GiB. Subirlo a 1536m si `free` lo permite.
+3. Después de desplegar:
+   ```bash
+   sudo docker stats --no-stream maipu-radar-ollama        # uso bajo el tope, idealmente < 85 %
+   sudo docker logs --since 15m maipu-radar-ollama 2>&1 | grep -iE "oom|killed|out of memory"   # no debe imprimir nada
+   sudo docker inspect --format '{{.State.OOMKilled}}' maipu-radar-ollama                        # false
+   sudo dmesg -T | grep -i "killed process" | tail -3   # el kernel mata al proceso que carga el modelo sin reiniciar el contenedor
+   ```
+4. Probar una búsqueda en frío, apenas termina el despliegue:
+   ```bash
+   curl -s -X POST https://radar.maiproject.cl/api/giros/sugerir -H 'Content-Type: application/json' \
+        -d '{"q":"bencinera"}' -w '  %{time_total}s\n'
+   ```
+   Los primeros segundos puede responder `"modo":"lexico"` mientras cada proceso arma su índice. Al minuto debe responder `"modo":"semantico"` en menos de 1 s. Repetirlo al día siguiente, sin haber usado el sitio: con `KEEP_ALIVE=-1` debe seguir en modo semántico y sin demora.
+5. Vigilar unos días `docker stats` y el swap de la VM (`free -h`). Si Ollama se acerca al tope o la VM empieza a usar más swap, volver a modo sombra: PR con `activo=false` o redesplegar sin `RADAR_OLLAMA=si`.

@@ -300,8 +300,9 @@ def sin_ollama(settings):
 def test_composicion_sin_url_es_lexica_y_con_url_usa_ollama(sin_ollama):
     assert buscador_mod.crear(url="").embebedor is None
     # Modo sombra: Ollama instalado pero semantico.activo=false -> los vecinos reciben el modo léxico
-    assert CB["semantico"]["activo"] is False
-    assert buscador_mod.crear(url="http://ollama:11434").embebedor is None
+    sombra = copy.deepcopy(prc_config.cargar())
+    sombra["buscador_giros"]["semantico"]["activo"] = False
+    assert buscador_mod.crear(sombra, url="http://ollama:11434").embebedor is None
     b = buscador_mod.crear(url="http://ollama:11434", modelo="bge-m3", forzar_semantico=True)
     assert isinstance(b.embebedor, OllamaEmbebedor) and b.embebedor.modelo == "bge-m3"
     activo = copy.deepcopy(prc_config.cargar())
@@ -390,3 +391,40 @@ def test_una_falla_inesperada_al_indexar_no_crea_un_hilo_por_tecla():
     for _ in range(5):
         b.buscar("barbería para hombres")
     assert emb.llamadas == 1
+
+
+# ——— Configuración activa del modo semántico ———
+
+def test_configuracion_semantica_activa_y_coherente():
+    cs = CB["semantico"]
+    assert cs["activo"] is True
+    assert round(cs["peso_semantico"] + cs["peso_lexico"], 6) == 1.0
+    # Una paráfrasis sin palabras en común necesita coseno >= umbral/peso. Por sobre ~0,70 el semántico deja de
+    # aportar lo que el léxico no encuentra (paraphrase-multilingual da 0,6-0,8 a paráfrasis típicas).
+    assert cs["umbral_minimo"] / cs["peso_semantico"] <= 0.70
+
+
+class EmbebedorCoseno:
+    """La consulta tiene exactamente coseno `cos` con las frases del giro objetivo y 0 con las demás."""
+
+    modelo = "prueba"
+
+    def __init__(self, objetivo: set[str], cos: float):
+        self.objetivo, self.cos = objetivo, cos
+
+    def embeber(self, textos, *, indexacion=False):
+        if indexacion:
+            return [[1.0, 0.0, 0.0] if t in self.objetivo else [0.0, 0.0, 1.0] for t in textos]
+        return [[self.cos, (1 - self.cos ** 2) ** 0.5, 0.0] for _ in textos]
+
+
+@pytest.mark.parametrize("margen, aparece", [(0.01, True), (-0.01, False)])
+def test_parafrasis_sin_palabras_en_comun_en_el_limite_del_umbral(margen, aparece):
+    cs = CB["semantico"]
+    objetivo = set(lexico().frases["estacion_servicio"])
+    cos_minimo = cs["umbral_minimo"] / cs["peso_semantico"]
+    b = BuscadorGiros(GIROS, CB, EmbebedorCoseno(objetivo, cos_minimo + margen))
+    b.preparar(esperar=True)
+    res = b.buscar("qwxz vrkt")  # sin raíces en común con ningún giro: léxico 0
+    assert res.modo == "semantico"
+    assert [s.codigo for s in res.sugerencias] == (["estacion_servicio"] if aparece else [])
