@@ -64,8 +64,13 @@ sudo RADAR_SOLO_IPS=no bash 14-app-radar.sh radarmaipu-<commit>.tar.gz
 
 | Cuándo | Qué |
 | --- | --- |
-| Domingos 04:30 | `cargar_gis`: recarga calles, barrios y patentes. Log en `/var/log/maipu-radar-carga.log` |
-| Diario 03:40 | `pg_dump` de la base en `/maipu/backups/postgres/radar-AAAA-MM-DD.dump` (14 días) |
+| Lunes 14:00 (hora de Chile) | `cargar_gis`: recarga calles, barrios y patentes. Log en `/var/log/maipu-radar-carga.log` |
+| Lunes a viernes 14:00 (hora de Chile) | `pg_dump` de la base en `/maipu/backups/postgres/radar-AAAA-MM-DD.dump` (14 días) |
+
+La VM se apaga a las 02:00 UTC (apagado automático de Azure) y cron no recupera tareas perdidas: por eso corren en
+horario hábil. El servidor está en UTC y este cron no admite zona horaria por tarea: cada línea se programa a las
+17 y 18 UTC con la guarda `[ "$(TZ=America/Santiago date +%H)" = 14 ]`, que deja pasar solo la que cae a las 14:00
+en Chile (17 UTC en horario de verano, 18 UTC en invierno).
 
 ## Secretos (en `/opt/maiproject/apps/radar/secretos/`, 600)
 
