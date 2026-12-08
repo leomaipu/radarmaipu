@@ -398,13 +398,13 @@ cat >/etc/cron.d/maipu-radar <<EOF
 # 14-app-radar.sh: Radar Maipú
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-# Domingo 04:30: recarga calles, barrios y patentes desde el GIS municipal
-30 4 * * 0 root docker exec maipu-${APP} python manage.py cargar_gis >>/var/log/maipu-radar-carga.log 2>&1
-# Diario 03:40: respaldo de la base (checklist de Rentas, usuarios y datos cargados)
-40 3 * * * root umask 077; docker exec maipu-${APP}-db pg_dump -U radar -Fc radar >${RESPALDOS}/${APP}-\$(date +\%F).dump && find ${RESPALDOS} -name '${APP}-20*.dump' -mtime +14 -delete
+# Lunes 14:00 hora de Chile (17 o 18 UTC según horario de verano): recarga calles, barrios y patentes desde el GIS municipal
+0 17,18 * * 1 root [ "\$(TZ=America/Santiago date +\%H)" = 14 ] && docker exec maipu-${APP} python manage.py cargar_gis >>/var/log/maipu-radar-carga.log 2>&1
+# Lunes a viernes 14:00 hora de Chile (17 o 18 UTC según horario de verano): respaldo de la base (checklist de Rentas, usuarios y datos cargados)
+0 17,18 * * 1-5 root [ "\$(TZ=America/Santiago date +\%H)" = 14 ] && umask 077 && docker exec maipu-${APP}-db pg_dump -U radar -Fc radar >${RESPALDOS}/${APP}-\$(date +\%F).dump && find ${RESPALDOS} -name '${APP}-20*.dump' -mtime +14 -delete
 EOF
 chmod 644 /etc/cron.d/maipu-radar
-echo "   Cron: /etc/cron.d/maipu-radar (recarga del GIS los domingos, respaldo diario)"
+echo "   Cron: /etc/cron.d/maipu-radar (recarga del GIS lunes 14:00, respaldo L-V 14:00, hora de Chile)"
 
 ###############################################################################
 echo "== 5. DNS: ${HOST} (zona firmada con DNSSEC) =="
