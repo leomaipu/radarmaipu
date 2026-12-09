@@ -39,6 +39,7 @@ def test_la_configuracion_no_tiene_referencias_rotas():
     (lambda c: c["regimenes"]["comercial"].update(no_disponible={"giros": ["bazar"], "motivo": "x"}), "al menos un régimen"),
     (lambda c: c["regimenes"]["mef"]["avisos_por_rubro"].update(nada="x"), "avisos_por_rubro"),
     (lambda c: c["regimenes"]["mef"]["pasos"].append({"texto": "x", "enlace": "nada"}), "enlace desconocido"),
+    (lambda c: c["items"][0].update(enlace="nada"), "enlace desconocido"),
 ])
 def test_validar_detecta_errores_de_configuracion(roto, error):
     cfg = copy.deepcopy(CK)
@@ -196,3 +197,21 @@ def test_la_microempresa_familiar_avisa_permisos_de_otros_servicios(codigo, serv
     """DTO 102, art. 4: Rentas no los pide para la patente, pero la actividad igual los necesita."""
     avisos = regimen(armar(codigo), "mef")["avisos"]
     assert avisos and any(servicio in a and "Consúltalo" in a for a in avisos)
+
+
+def test_enlaces_oficiales_son_https_y_de_sitios_del_estado():
+    enlaces = {k: v for k, v in CK["enlaces"].items() if not k.startswith("_")}
+    for clave, e in enlaces.items():
+        assert e["texto"], clave
+        assert re.match(r"^https://[a-z0-9.-]*(gob\.cl|sii\.cl|minsal\.cl|municipalidadmaipu\.cl)/", e["url"]), clave
+
+
+@pytest.mark.parametrize("codigo, item, dominio", [
+    ("restaurante", "sanitaria_alimentos", "chileatiende.gob.cl/fichas/172"),
+    ("taller_mecanico", "calificacion", "chileatiende.gob.cl/fichas/169"),
+])
+def test_certificados_con_tramite_en_linea_llevan_su_enlace(codigo, item, dominio):
+    com = regimen(armar(codigo), "comercial")
+    todos = com["documentos"] + [d for g in com["si_te_aplica"] for d in g["items"]]
+    doc = next(d for d in todos if d["id"] == item)
+    assert dominio in doc["enlace"]["url"]

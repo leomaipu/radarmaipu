@@ -162,6 +162,7 @@ def test_horizontal_aviso_y_resultado_sin_desplazar(navegador, ancho, alto):
 def test_ficha_cambia_de_giro_en_el_mismo_punto(pagina):
     pagina.goto(BASE + ZH5_TALLER)
     esperar_informe(pagina)
+    pagina.click("#sec-otros > summary")  # propuesta A: los otros negocios van en un acordeón
     destino = pagina.get_attribute("#informe [data-cambiar-giro] >> nth=0", "data-cambiar-giro")
     pagina.click("#informe [data-cambiar-giro] >> nth=0")
     pagina.wait_for_function("(g) => location.search.includes('giro=' + g)", arg=destino)
@@ -190,6 +191,7 @@ def test_filtro_de_tipo_de_patente(pagina):
     filtros = pagina.locator("[data-filtro-patentes] [data-categoria]")
     if filtros.count() == 0:
         pytest.skip("Sin patentes cerca de este punto")
+    pagina.click("[data-abrir-seccion='sec-comercio']")  # propuesta A: el resumen abre el comercio cercano
     pagina.evaluate("document.querySelector('.hoja').dataset.altura = 'baja'")
     pagina.evaluate("window.dispatchEvent(new Event('resize'))")
     b = pagina.locator("[data-filtro-patentes] [data-categoria='comercial']")

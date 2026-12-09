@@ -53,9 +53,11 @@ def _legible(fuente: str, nombres: dict) -> str:
     return fuente
 
 
-def _publico(item: dict, nombres: dict) -> dict:
+def _publico(item: dict, nombres: dict, enlaces: dict) -> dict:
     salida = {k: item[k] for k in CAMPOS_ITEM if item.get(k)}
     salida["fuente"] = _legible(item["fuente"], nombres)
+    if item.get("enlace"):  # dónde se obtiene en línea (página oficial del trámite)
+        salida["enlace"] = enlaces[item["enlace"]]
     return salida
 
 
@@ -67,13 +69,13 @@ def _regimen(codigo: str, reg: dict, rubros: list[str], cfg_ck: dict, codigo_gir
     specs = [_de_regimen(codigo), _de_rubros(rubros), _sin_rubros_excluidos(rubros)]
     aplican = [i for i in cfg_ck["items"] if _cumple(i, specs)]
     nombres = cfg_ck.get("fuentes_lista", {})
-    pub = lambda i: _publico(i, nombres)  # noqa: E731
+    enlaces = cfg_ck.get("enlaces", {})
+    pub = lambda i: _publico(i, nombres, enlaces)  # noqa: E731
     casos: dict[str, list[dict]] = {}
     for i in aplican:
         if i["tipo"] == "documento" and i.get("caso"):
             casos.setdefault(i["caso"], []).append(pub(i))
     orden_casos = [c for c in cfg_ck["casos"] if c in casos]
-    enlaces = cfg_ck.get("enlaces", {})
     ok = disponible(reg, codigo_giro)
     avisos = reg.get("avisos_por_rubro", {})
     return {
@@ -153,6 +155,8 @@ def validar(cfg_ck: dict, giros: dict) -> list[str]:
             errores.append(f"{ident}: rubro desconocido")
         if i.get("caso") and i["caso"] not in casos:
             errores.append(f"{ident}: caso desconocido")
+        if i.get("enlace") and i["enlace"] not in cfg_ck.get("enlaces", {}):
+            errores.append(f"{ident}: enlace desconocido {i['enlace']}")
         if i.get("caso") and i.get("tipo") != "documento":
             errores.append(f"{ident}: solo los documentos pueden depender de un caso")
     return errores

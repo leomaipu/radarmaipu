@@ -298,7 +298,7 @@ def test_panel_muestra_la_ficha_del_lugar(web):
     assert LENG["ficha"]["marca_principal"] in html and "Se puede en escala básica (de barrio)" in html
     assert LENG["riesgos_chip"]["AR-2"] in html and "Vía del Plan Regulador: por confirmar" in html
     # El aviso legal va antes del resultado y no dentro de un acordeón.
-    assert html.index("Informe orientativo.") < html.index("¿Qué se puede abrir aquí?")
+    assert html.index("Informe orientativo.") < html.index("veredicto__titulo")
     botones = re.findall(r'data-cambiar-giro="([a-z_]+)"', html)
     assert botones and "bazar" not in botones and len(botones) <= LENG["max_otros"]
     assert set(botones) <= set(LENG["giros_referencia"])
@@ -310,8 +310,8 @@ def test_panel_muestra_la_ficha_del_lugar(web):
 def test_secciones_en_el_orden_pedido_por_rentas(web):
     """Documentos para Rentas, luego comercio cercano, normas de la zona y al final el detalle técnico."""
     html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar"}).content.decode()
-    titulos = re.findall(r'<summary>.*?</span>\s*([^<]+?)\s*(?:<|·)', html, re.S)
-    assert titulos == ["Documentos para Rentas", "Comercio cercano", "Normas de la zona", "Detalle técnico"]
+    titulos = re.findall(r'<details class="acordeon[^"]*"[^>]*>\s*<summary>.*?</span>\s*([^<]+?)\s*(?:<|·)', html, re.S)
+    assert titulos[:4] == ["Documentos para Rentas", "Comercio cercano", "Normas de la zona", "Detalle técnico"]
     assert html.index("Informe orientativo.") < html.index("Documentos para Rentas")
 
 
@@ -348,4 +348,29 @@ def test_aviso_de_alcoholes_se_ve_y_se_imprime(web):
     assert '<p class="tramite__alerta">' in html and "Ley de Alcoholes" in html
     css = (settings.BASE_DIR / "web/static/web/css/app.css").read_text(encoding="utf-8")
     impresion = css[css.index("@media print"):]
-    assert ".tramite__alerta" not in impresion
+    ocultos = [r.split("{")[0] for r in impresion.split("}") if "display: none" in r]
+    assert not any(".tramite__alerta" in sel for sel in ocultos)
+
+
+@pytest.mark.parametrize("diseno", ["a", "b", "c"])
+def test_las_tres_propuestas_muestran_lo_mismo(web, diseno):
+    """Cambia el orden y el envoltorio, no el contenido: veredicto, acciones arriba, trámite, comercio y normas."""
+    html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar", "diseno": diseno}).content.decode()
+    assert f'data-diseno="{diseno}"' in html
+    for texto in ("veredicto__titulo", "Documentos que debes llevar", "Solo si te aplica", "Cómo hacer el trámite",
+                  "Resultado según el Plan Regulador", "Art. 34, ZH-6", "data-imprimir", "data-compartir"):
+        assert texto in html, texto
+    # La barra de acciones va arriba: antes del veredicto.
+    assert html.index("data-imprimir") < html.index("veredicto__titulo")
+    assert 'data-ir="1"' in html and 'data-ir="2"' in html
+
+
+def test_los_documentos_no_parecen_casillas(web):
+    html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar"}).content.decode()
+    assert 'type="checkbox"' not in html
+    assert 'class="checklist checklist--numerada"' in html
+
+
+def test_diseno_desconocido_usa_el_de_siempre(web):
+    html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar", "diseno": "<x>"}).content.decode()
+    assert 'data-diseno="a"' in html

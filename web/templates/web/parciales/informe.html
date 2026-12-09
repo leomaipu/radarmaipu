@@ -1,188 +1,137 @@
-{% with f=vm.ficha %}
-<article class="informe informe--{{ vm.estado.clase }}" data-estado="{{ vm.codigo_estado }}" tabindex="-1" id="informe" aria-labelledby="t-lugar">
-  <header class="ficha">
-    <p class="ojo ojo--ficha">Resultado · Paso 3 de 3</p>
-    <p class="ficha__direccion" data-ficha-direccion hidden><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></p>
-    <h2 class="ficha__titulo" id="t-lugar">{{ f.lugar.titulo }}</h2>
-    <p class="ficha__texto">{{ f.lugar.texto }}</p>
-    {% if f.chips %}
-    <ul class="ficha__datos" role="list" aria-label="Datos del lugar">
-      {% for c in f.chips %}<li class="dato dato--{{ c.tono }} dato--{{ c.tipo }}">{% if c.tono == "alerta" %}<svg aria-hidden="true"><use href="#i-alerta"/></svg>{% elif c.tono == "ok" %}<svg aria-hidden="true"><use href="#i-check"/></svg>{% endif %}{{ c.texto }}</li>{% endfor %}
-    </ul>
-    {% endif %}
-    <span class="veredicto__puntos" aria-hidden="true"><i></i><i></i><i></i></span>
-  </header>
+{% with f=vm.ficha ck=inf.checklist_rentas c=inf.comercio_cercano %}
+{# Tres propuestas para ordenar el mismo contenido (diseno a, b o c). Las piezas viven en parciales/informe/. #}
+<article class="informe informe--{{ vm.estado.clase }} diseno-{{ diseno }}" data-estado="{{ vm.codigo_estado }}" data-diseno="{{ diseno }}" tabindex="-1" id="informe" aria-labelledby="t-lugar">
+  {% include "web/parciales/informe/_cabecera.html" %}
 
-  <p class="aviso aviso--informe" role="note">
-    <svg aria-hidden="true"><use href="#i-alerta"/></svg>
-    <span><strong>Informe orientativo.</strong> No reemplaza el Certificado de Informaciones Previas ni la resolución de la DOM o de Rentas.</span>
-  </p>
-
-  <section class="usos" aria-labelledby="t-usos">
-    <h3 class="usos__titulo" id="t-usos">¿Qué se puede abrir aquí?</h3>
-    <ul class="usos__lista" role="list">
-      {% with p=f.principal %}
-      <li class="uso uso--{{ p.clase }} uso--principal veredicto">
-        <span class="uso__sello" aria-hidden="true">{% if p.clase == "ok" %}<svg><use href="#i-check"/></svg>{% elif p.clase == "cond" %}<svg><use href="#i-cond"/></svg>{% elif p.clase == "no" %}<svg><use href="#i-cerrar"/></svg>{% else %}<svg><use href="#i-info"/></svg>{% endif %}</span>
-        <div class="uso__texto">
-          <p class="uso__nombre"><span class="veredicto__giro">{{ p.nombre }}</span> <span class="uso__marca">{{ f.marca }}</span></p>
-          <p class="uso__estado veredicto__titulo">{{ p.titulo }}</p>
-          <p class="uso__linea">{{ p.linea }}</p>
-        </div>
-      </li>
-      {% endwith %}
-      {% for o in f.otros %}
-      <li class="uso uso--{{ o.clase }}">
-        <button type="button" class="uso__boton" data-cambiar-giro="{{ o.codigo }}">
-          <span class="uso__sello" aria-hidden="true">{% if o.clase == "ok" %}<svg><use href="#i-check"/></svg>{% elif o.clase == "cond" %}<svg><use href="#i-cond"/></svg>{% elif o.clase == "no" %}<svg><use href="#i-cerrar"/></svg>{% else %}<svg><use href="#i-info"/></svg>{% endif %}</span>
-          <span class="uso__texto">
-            <span class="uso__nombre">{{ o.nombre }}</span>
-            {% if o.sr %}<span class="sr">{{ o.sr }} </span>{% endif %}
-            <span class="uso__linea">{{ o.linea }}</span>
-          </span>
-          <svg class="uso__ir" aria-hidden="true"><use href="#i-flecha"/></svg>
-        </button>
-      </li>
-      {% endfor %}
-    </ul>
-    {% if f.leyenda|length > 1 %}
-    <ul class="estados" role="list" aria-label="Qué significa cada color">
-      {% for e in f.leyenda %}<li class="estados__item estados__item--{{ e.clase }}"><span class="estados__punto" aria-hidden="true">{% if e.clase == "ok" %}<svg><use href="#i-check"/></svg>{% elif e.clase == "cond" %}<svg><use href="#i-cond"/></svg>{% elif e.clase == "no" %}<svg><use href="#i-cerrar"/></svg>{% else %}<svg><use href="#i-info"/></svg>{% endif %}</span>{{ e.texto }}</li>{% endfor %}
-    </ul>
-    {% endif %}
-    {% if f.otros %}<p class="sutil usos__nota">{{ f.nota_otros }}</p>{% endif %}
+  {% if diseno == "b" %}
+  {# ——— B · Pestañas: una sección a la vez ——— #}
+  <div class="pestanas" role="tablist" aria-label="Secciones del informe">
+    <button type="button" role="tab" class="pestana" id="tab-resultado" aria-controls="pan-resultado" aria-selected="true">Resultado</button>
+    <button type="button" role="tab" class="pestana" id="tab-tramite" aria-controls="pan-tramite" aria-selected="false" tabindex="-1">Trámite{% for r in ck.regimenes %}{% if r.disponible %} <span class="pestana__n" data-conteo-regimen="{{ r.codigo }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>{{ r.n_documentos }}</span>{% endif %}{% endfor %}</button>
+    {% if c and c.total is not None %}<button type="button" role="tab" class="pestana" id="tab-entorno" aria-controls="pan-entorno" aria-selected="false" tabindex="-1">Entorno <span class="pestana__n">{{ c.total }}</span></button>{% endif %}
+    <button type="button" role="tab" class="pestana" id="tab-normas" aria-controls="pan-normas" aria-selected="false" tabindex="-1">Normas</button>
+  </div>
+  <section class="panel-pestana" role="tabpanel" id="pan-resultado" aria-labelledby="tab-resultado" tabindex="0">
+    {% include "web/parciales/informe/_veredicto.html" %}
+    {% include "web/parciales/informe/_frentes.html" %}
+    {% if f.otros %}<h3 class="seccion__titulo">¿Qué más se puede abrir aquí?</h3>{% include "web/parciales/informe/_otros_usos.html" %}{% endif %}
+    <button type="button" class="siguiente" data-ir-pestana="tab-tramite">Siguiente: documentos para Rentas <svg aria-hidden="true"><use href="#i-flecha"/></svg></button>
   </section>
-
-  {% for v in vm.frentes_sugeridos %}
-  <section class="pregunta" aria-labelledby="t-frente-{{ forloop.counter }}">
-    <span class="pregunta__icono" aria-hidden="true"><svg><use href="#i-via"/></svg></span>
-    <div>
-      <h3 class="pregunta__titulo" id="t-frente-{{ forloop.counter }}">¿Tu local da a {{ v.via }}?</h3>
-      <p class="sutil">Pasa a {{ v.distancia_eje_m|floatformat:0 }} m del punto y es {{ v.cumple }}{% if v.ancho_m %} (ancho existente: {{ v.ancho_m|floatformat:0 }} m){% endif %}. Si el acceso de tu local da a esta vía, la condición se cumple.</p>
-      <button type="button" class="boton boton--primario boton--chico" data-frente="{{ v.codigo }}">Sí, mi local da a esta vía</button>
-    </div>
+  <section class="panel-pestana" role="tabpanel" id="pan-tramite" aria-labelledby="tab-tramite" tabindex="0" hidden>
+    <h3 class="solo-impresion seccion__titulo">Documentos para Rentas</h3>
+    {% include "web/parciales/_checklist.html" %}
   </section>
-  {% endfor %}
-  {% if vm.frente_confirmado %}
-  <p class="nota-confirmada"><svg aria-hidden="true"><use href="#i-check"/></svg> Indicaste que tu local da a <strong>{{ vm.frente_confirmado.via }}</strong>. La DOM lo verificará en el Certificado de Informaciones Previas. <button type="button" class="enlace" data-frente="">Deshacer</button></p>
+  {% if c and c.total is not None %}
+  <section class="panel-pestana" role="tabpanel" id="pan-entorno" aria-labelledby="tab-entorno" tabindex="0" hidden>
+    <h3 class="solo-impresion seccion__titulo">Comercio cercano</h3>
+    {% include "web/parciales/informe/_comercio.html" %}
+  </section>
   {% endif %}
+  <section class="panel-pestana" role="tabpanel" id="pan-normas" aria-labelledby="tab-normas" tabindex="0" hidden>
+    <h3 class="seccion__titulo">Detalle técnico{% if vm.zona_codigo %} · zona {{ vm.zona_codigo }}{% endif %}</h3>
+    {% include "web/parciales/informe/_tecnico.html" %}
+    <h3 class="seccion__titulo">Normas de la zona</h3>
+    {% include "web/parciales/informe/_normas.html" %}
+  </section>
 
-  <details class="acordeon acordeon--rentas" open>
+  {% elif diseno == "c" %}
+  {# ——— C · Hoja de ruta: pasos numerados, como un trámite ——— #}
+  <ol class="ruta" role="list">
+    <li class="ruta__paso ruta__paso--{{ f.principal.clase }}">
+      <details class="ruta__det" open>
+        <summary><span class="ruta__num" aria-hidden="true">1</span><span class="ruta__txt"><span class="ruta__titulo">¿Se puede abrir aquí?</span><span class="ruta__sub">{{ f.principal.titulo }}</span></span></summary>
+        <div class="ruta__cuerpo">
+          {% include "web/parciales/informe/_veredicto.html" %}
+          {% include "web/parciales/informe/_frentes.html" %}
+          {% if f.otros %}
+          <details class="sub">
+            <summary><span class="sub__icono" aria-hidden="true"><svg><use href="#i-tienda"/></svg></span><span class="sub__titulo">Otros negocios en este lugar</span><span class="contador contador--suave">{{ f.otros|length }}</span></summary>
+            {% include "web/parciales/informe/_otros_usos.html" %}
+          </details>
+          {% endif %}
+        </div>
+      </details>
+    </li>
+    <li class="ruta__paso">
+      <details class="ruta__det">
+        <summary><span class="ruta__num" aria-hidden="true">2</span><span class="ruta__txt"><span class="ruta__titulo">Reúne tus documentos</span><span class="ruta__sub">{% for r in ck.regimenes %}{% if r.disponible %}<span data-conteo-regimen="{{ r.codigo }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>{{ r.n_documentos }} documentos · {{ r.nombre|lower }}</span>{% endif %}{% endfor %}</span></span></summary>
+        <div class="ruta__cuerpo">{% include "web/parciales/_checklist.html" %}</div>
+      </details>
+    </li>
+    {% if c and c.total is not None %}
+    <li class="ruta__paso">
+      <details class="ruta__det">
+        <summary><span class="ruta__num" aria-hidden="true">3</span><span class="ruta__txt"><span class="ruta__titulo">Mira quién está cerca</span><span class="ruta__sub">{{ c.total }} negocios a {{ c.radio_m|floatformat:0 }} m{% if c.similares %}, {{ c.similares }} parecidos al tuyo{% endif %}</span></span></summary>
+        <div class="ruta__cuerpo">{% include "web/parciales/informe/_comercio.html" %}</div>
+      </details>
+    </li>
+    {% endif %}
+    <li class="ruta__paso">
+      <details class="ruta__det"{% if vm.abrir_detalle %} open{% endif %}>
+        <summary><span class="ruta__num" aria-hidden="true">{% if c and c.total is not None %}4{% else %}3{% endif %}</span><span class="ruta__txt"><span class="ruta__titulo">Revisa las normas del lugar</span><span class="ruta__sub">{% if vm.zona_codigo %}Zona {{ vm.zona_codigo }}{% else %}Plan Regulador{% endif %}{% if vm.advertencias %} · {{ vm.advertencias|length }} condiciones y advertencias{% endif %}</span></span></summary>
+        <div class="ruta__cuerpo">
+          {% include "web/parciales/informe/_tecnico.html" %}
+          <h4 class="tecnico__subtitulo">Normas de la zona</h4>
+          {% include "web/parciales/informe/_normas.html" %}
+        </div>
+      </details>
+    </li>
+  </ol>
+
+  {% else %}
+  {# ——— A · Resumen y acordeones: lo esencial primero, el detalle a un toque ——— #}
+  <h3 class="seccion__titulo seccion__titulo--primera">¿Qué se puede abrir aquí?</h3>
+  {% include "web/parciales/informe/_veredicto.html" %}
+  {% include "web/parciales/informe/_frentes.html" %}
+  <section class="resumen" aria-labelledby="t-resumen">
+    <h3 class="resumen__titulo" id="t-resumen">En resumen</h3>
+    <ul class="resumen__lista" role="list">
+      <li><button type="button" class="resumen__item" data-abrir-seccion="sec-tramite">
+        <span class="resumen__icono resumen__icono--mag" aria-hidden="true"><svg><use href="#i-lista"/></svg></span>
+        <span class="resumen__texto">{% for r in ck.regimenes %}{% if r.disponible %}<strong data-conteo-regimen="{{ r.codigo }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>{{ r.n_documentos }} documentos para Rentas</strong>{% endif %}{% endfor %}<span>Qué llevar, qué revisan del lugar y cómo hacer el trámite</span></span>
+        <svg class="resumen__ir" aria-hidden="true"><use href="#i-flecha"/></svg></button></li>
+      {% if c and c.total is not None %}
+      <li><button type="button" class="resumen__item" data-abrir-seccion="sec-comercio">
+        <span class="resumen__icono resumen__icono--tur" aria-hidden="true"><svg><use href="#i-tienda"/></svg></span>
+        <span class="resumen__texto"><strong>{{ c.total }} negocios a menos de {{ c.radio_m|floatformat:0 }} m</strong><span>{% if c.similares %}{{ c.similares }} de rubro parecido al tuyo{% else %}Ninguno de rubro parecido al tuyo{% endif %}</span></span>
+        <svg class="resumen__ir" aria-hidden="true"><use href="#i-flecha"/></svg></button></li>
+      {% endif %}
+      <li><button type="button" class="resumen__item" data-abrir-seccion="sec-tecnico">
+        <span class="resumen__icono resumen__icono--ama" aria-hidden="true"><svg><use href="#i-norma"/></svg></span>
+        <span class="resumen__texto"><strong>{% if vm.zona_codigo %}Zona {{ vm.zona_codigo }} del Plan Regulador{% else %}Plan Regulador{% endif %}</strong><span>{% if vm.advertencias %}{{ vm.advertencias|length }} condiciones y advertencias{% else %}Normas y detalle técnico{% endif %}</span></span>
+        <svg class="resumen__ir" aria-hidden="true"><use href="#i-flecha"/></svg></button></li>
+    </ul>
+  </section>
+
+  <details class="acordeon acordeon--rentas" id="sec-tramite">
     <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-lista"/></svg></span>Documentos para Rentas</summary>
     {% include "web/parciales/_checklist.html" %}
   </details>
-
-  {% with c=inf.comercio_cercano %}
   {% if c and c.total is not None %}
-  <details class="acordeon" open>
+  <details class="acordeon" id="sec-comercio">
     <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-tienda"/></svg></span>Comercio cercano <span class="contador">{{ c.total }}</span></summary>
-    <div class="cifras">
-      <div class="cifra"><span class="cifra__valor" data-contar="{{ c.total }}">{{ c.total }}</span><span class="cifra__texto">patentes vigentes a menos de {{ c.radio_m|floatformat:0 }} m</span></div>
-      {% if c.similares is not None %}<div class="cifra cifra--mag"><span class="cifra__valor" data-contar="{{ c.similares }}">{{ c.similares }}</span><span class="cifra__texto">de rubro similar</span></div>{% endif %}
-    </div>
-    {% if c.antiguedad_rubro %}
-    <p class="antiguedad"><svg aria-hidden="true"><use href="#i-cond"/></svg><span>En Maipú, la antigüedad típica (mediana) de los negocios de este rubro está en el tramo <strong>{{ c.antiguedad_rubro.texto }}</strong>. <span class="sutil">(Según {{ c.antiguedad_rubro.n }} patentes de toda la comuna, sin microempresas familiares.)</span></span></p>
-    {% endif %}
-
-    {% if c.categorias %}
-    <div class="filtro-patentes" role="group" aria-label="Qué mostrar en el mapa" data-filtro-patentes>
-      <p class="filtro-patentes__titulo">Mostrar en el mapa</p>
-      <div class="filtro-patentes__chips">
-        {% for k in c.categorias %}
-        <button type="button" class="filtro" data-categoria="{{ k.codigo }}" data-nombre="{{ k.nombre }}" aria-pressed="{% if k.visible_inicial %}true{% else %}false{% endif %}">
-          <span class="filtro__marca marca marca--{{ k.codigo }}" aria-hidden="true"></span>{{ k.nombre }} <span class="filtro__n">{{ k.n }}</span><span class="filtro__oculto" data-oculto>oculto</span>
-        </button>
-        {% endfor %}
-      </div>
-      {% for k in c.categorias %}{% if not k.en_total %}<p class="sutil">{{ k.nombre }}: {{ k.n }} (no suman al total de patentes vigentes).</p>{% endif %}{% endfor %}
-    </div>
-    {% endif %}
-    {% if c.familias %}
-    <details class="iconos-rubro">
-      <summary>¿Qué significa cada ícono?</summary>
-      <ul class="iconos-rubro__lista" role="list">
-        {% for fam in c.familias %}<li><span class="marca marca--leyenda" aria-hidden="true"><svg><use href="#{{ fam.icono }}"/></svg></span>{{ fam.nombre }}</li>{% endfor %}
-        <li><span class="marca marca--leyenda marca--similar" aria-hidden="true"></span>Borde magenta: rubro similar al tuyo</li>
-      </ul>
-    </details>
-    {% endif %}
-
-    {% if c.ejemplos_similares %}
-    <ul class="similares" role="list">
-      {% for e in c.ejemplos_similares|slice:":5" %}
-      <li><button type="button" class="similar" data-lat="{{ e.lat|stringformat:'.6f' }}" data-lon="{{ e.lon|stringformat:'.6f' }}"><span class="similar__act">{{ e.actividad|default:"Sin actividad registrada"|lower|capfirst }}</span><span class="similar__dir">{{ e.categoria }} · {{ e.direccion|default:"" }} · {{ e.distancia_m|floatformat:0 }} m</span></button></li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-    {% if c.codigos_sii_frecuentes %}
-    <div class="codigos-sii">
-      <p><strong>Código de actividad del SII más usado por este rubro en Maipú</strong></p>
-      <ul role="list">{% for k in c.codigos_sii_frecuentes %}<li><span class="codigos-sii__codigo">{{ k.codigo }}</span> <span class="sutil">{{ k.n }} patentes</span></li>{% endfor %}</ul>
-      <p class="sutil">Es una referencia para tu inicio de actividades: confirma el código que corresponde a tu negocio en el SII.</p>
-    </div>
-    {% endif %}
-    {% if c.puntos_total > c.puntos|length %}<p class="sutil">El mapa muestra las {{ c.puntos|length }} patentes más cercanas de {{ c.puntos_total }}.</p>{% endif %}
-    <p class="sutil">{% if c.periodo %}Catastro de patentes del {{ c.periodo.semestre }}.º semestre de {{ c.periodo.anio }}. {% endif %}{{ c.nota }}</p>
+    {% include "web/parciales/informe/_comercio.html" %}
   </details>
-  {% elif c %}
-  <p class="sutil">El comercio cercano no está disponible por ahora.</p>
   {% endif %}
-  {% endwith %}
-
-  <details class="acordeon">
+  <details class="acordeon" id="sec-normas">
     <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-norma"/></svg></span>Normas de la zona</summary>
-    {% if vm.alturas %}
-    <table class="tabla">
-      <caption>Altura máxima de edificación{% if vm.mod4 == "aplicada" %} (incluye Modificación N°4){% endif %}</caption>
-      <tbody>{% for a in vm.alturas %}<tr><th scope="row">{{ a.condicion }}</th><td>{{ a.valor }}</td></tr>{% endfor %}</tbody>
-    </table>
-    {% else %}<p class="sutil">Sin normas de edificación para este punto.</p>{% endif %}
-    <ul class="fuentes" role="list">
-      {% for fu in inf.fuentes %}<li>{{ fu.titulo }}{% if fu.pagina %}, p. {{ fu.pagina }}{% endif %}{% if fu.decreto %} · D.A. {{ fu.decreto }}{% endif %}{% if fu.publicacion_do %} · D.O. {{ fu.publicacion_do }}{% endif %}</li>{% endfor %}
-    </ul>
+    {% include "web/parciales/informe/_normas.html" %}
   </details>
-
-  <details class="acordeon" {% if vm.abrir_detalle %}open{% endif %}>
-    <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-norma"/></svg></span>Detalle técnico{% if vm.zona_codigo %} · zona {{ vm.zona_codigo }}{% endif %}{% if vm.advertencias %} <span class="contador" aria-hidden="true">{{ vm.advertencias|length }}</span><span class="sr">({{ vm.advertencias|length }} advertencias)</span>{% endif %}</summary>
-    <div class="tecnico">
-      <p class="tecnico__resultado"><span class="tecnico__etiqueta">Resultado según el Plan Regulador</span> <strong class="tecnico__estado">{{ vm.estado.titulo }}</strong></p>
-      <ul class="tecnico__chips" role="list">
-        {% if vm.zona_codigo %}<li class="chip chip--claro"><strong>{{ vm.zona_codigo }}</strong>{% if vm.zona_nombre %} {{ vm.zona_nombre }}{% endif %}</li>{% endif %}
-        {% if inf.resultado.articulo %}<li class="chip chip--claro">{{ inf.resultado.articulo }}</li>{% endif %}
-        {% if vm.escala_nombre %}<li class="chip chip--claro">Escala {{ vm.escala_nombre }}</li>{% endif %}
-      </ul>
-      <p>{{ inf.resultado.motivo }}</p>
-      {% if vm.detalle_escalas %}
-      <ul class="escalas" role="list" aria-label="Resultado por escala">
-        {% for e in vm.detalle_escalas %}
-        <li class="escalas__item escalas__item--{{ e.estado|lower }}">
-          <span class="escalas__nombre">{{ e.escala }}</span>
-          <span class="escalas__estado">{% if e.estado == "SI" %}Permitida{% elif e.estado == "NO" %}No permitida{% else %}Con condición{% endif %}</span>
-        </li>
-        {% endfor %}
-      </ul>
-      {% endif %}
-      {% if vm.advertencias %}
-      <h4 class="tecnico__subtitulo">Condiciones y advertencias</h4>
-      <ul class="advertencias" role="list">
-        {% for a in vm.advertencias %}
-        <li class="advertencia advertencia--{{ a.icono }}">
-          <span class="advertencia__icono" aria-hidden="true"><svg><use href="#i-{{ a.icono }}"/></svg></span>
-          <div><span class="advertencia__etiqueta">{{ a.etiqueta }}</span><p>{{ a.texto }}</p></div>
-        </li>
-        {% endfor %}
-      </ul>
-      {% endif %}
-    </div>
+  <details class="acordeon" id="sec-tecnico"{% if vm.abrir_detalle %} open{% endif %}>
+    <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-alerta"/></svg></span>Detalle técnico{% if vm.zona_codigo %} · zona {{ vm.zona_codigo }}{% endif %}{% if vm.advertencias %} <span class="contador" aria-hidden="true">{{ vm.advertencias|length }}</span><span class="sr">({{ vm.advertencias|length }} advertencias)</span>{% endif %}</summary>
+    {% include "web/parciales/informe/_tecnico.html" %}
   </details>
+  {% if f.otros %}
+  <details class="acordeon" id="sec-otros">
+    <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-giro"/></svg></span>Otros negocios en este lugar <span class="contador">{{ f.otros|length }}</span></summary>
+    {% include "web/parciales/informe/_otros_usos.html" %}
+  </details>
+  {% endif %}
+  {% endif %}
 
-  <div class="acciones acciones--informe">
-    <button type="button" class="boton boton--suave boton--chico" data-compartir><svg aria-hidden="true"><use href="#i-compartir"/></svg> Compartir</button>
-    <button type="button" class="boton boton--suave boton--chico" data-imprimir><svg aria-hidden="true"><use href="#i-imprimir"/></svg> Imprimir</button>
-    <button type="button" class="boton boton--texto boton--chico" data-ir="1">Cambiar negocio</button>
-    <button type="button" class="boton boton--texto boton--chico" data-ir="2">Otro lugar</button>
-  </div>
-  <p class="fecha sutil">Generado el {{ inf.fecha_generacion|slice:":10" }} · versión {{ inf.version_informe }}</p>
+  {% if c and c.total is None %}<p class="sutil">El comercio cercano no está disponible por ahora.</p>{% endif %}
+  <p class="fecha sutil">Generado el {{ inf.fecha_generacion|slice:":10" }} · versión {{ inf.version_informe }}<span class="solo-impresion"> · <span data-impreso-url></span></span></p>
+  <p class="solo-impresion impreso-pie">Informe orientativo generado por Radar Maipú. No reemplaza el Certificado de Informaciones Previas ni la resolución de la Dirección de Obras Municipales o de Rentas.</p>
   {{ puntos|json_script:"puntos-comercio" }}
 </article>
 {% endwith %}

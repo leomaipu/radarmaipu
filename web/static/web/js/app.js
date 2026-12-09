@@ -82,22 +82,112 @@
     mapa.flyTo(mapa.unproject(p, z), z, { duration: reducirMovimiento ? 0 : 0.8 });
   }
 
+  /* ——— Calles cercanas: nombre de las calles a menos de 300 m del punto elegido ——— */
+  mapa.createPane("calles").style.zIndex = 420;   // sobre el mapa base y el Plan Regulador, bajo las marcas
+  mapa.getPane("calles").style.pointerEvents = "none";
+  const capaCalles = L.layerGroup().addTo(mapa);
+  let rotulos = [], pedidoCalles = 0;
+  const ZOOM_ROTULOS = 16;
+  function anguloEn(parte) {
+    // Ángulo del tramo central de la calle en pantalla (Mercator: no cambia con el zoom). Texto siempre legible.
+    const i = Math.max(0, Math.floor((parte.length - 1) / 2));
+    const a = mapa.project(parte[i], 18), b = mapa.project(parte[Math.min(i + 1, parte.length - 1)], 18);
+    let g = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+    if (g > 90) g -= 180; else if (g < -90) g += 180;
+    return g;
+  }
+  function puntoMedio(parte) {
+    let total = 0; const tramos = [];
+    for (let i = 1; i < parte.length; i++) { const d = L.latLng(parte[i - 1]).distanceTo(parte[i]); tramos.push(d); total += d; }
+    let falta = total / 2;
+    for (let i = 0; i < tramos.length; i++) {
+      if (falta <= tramos[i]) {
+        const k = tramos[i] ? falta / tramos[i] : 0;
+        return { ll: [parte[i][0] + (parte[i + 1][0] - parte[i][0]) * k, parte[i][1] + (parte[i + 1][1] - parte[i][1]) * k], seg: [parte[i], parte[i + 1]] };
+      }
+      falta -= tramos[i];
+    }
+    return { ll: parte[0], seg: parte.slice(0, 2) };
+  }
+  function ordenarRotulos() {
+    // Sin choques: se muestra primero la calle más cercana; un rótulo que tapa a otro ya visible se oculta.
+    const visibles = mapa.getZoom() >= ZOOM_ROTULOS;
+    const ocupados = [];
+    rotulos.forEach((t) => {
+      const el = t.getElement();
+      if (!el) return;
+      el.style.visibility = "hidden";
+      if (!visibles) return;
+      const r = el.firstElementChild.getBoundingClientRect();
+      const choca = ocupados.some((o) => r.left < o.right + 4 && r.right > o.left - 4 && r.top < o.bottom + 4 && r.bottom > o.top - 4);
+      if (!choca) { el.style.visibility = ""; ocupados.push(r); }
+    });
+  }
+  mapa.on("zoomend moveend", () => requestAnimationFrame(ordenarRotulos));
+  function limpiarCalles() { capaCalles.clearLayers(); rotulos = []; }
+  async function mostrarCalles(lat, lon) {
+    const n = ++pedidoCalles;
+    try {
+      const r = await fetch(`${cfg.urls.calles}?lat=${lat}&lon=${lon}`);
+      if (!r.ok || n !== pedidoCalles) return;
+      const { calles, radio_m: radio } = await r.json();
+      if (n !== pedidoCalles) return;
+      limpiarCalles();
+      L.circle([lat, lon], { radius: radio, pane: "calles", interactive: false, className: "radio-calles" }).addTo(capaCalles);
+      calles.forEach((c) => {
+        c.partes.forEach((p) => L.polyline(p, { pane: "calles", interactive: false, className: "linea-calle" }).addTo(capaCalles));
+        const larga = c.partes.reduce((a, b) => (b.length > a.length ? b : a), c.partes[0]);
+        const { ll, seg } = puntoMedio(larga);
+        const rotulo = document.createElement("span");
+        rotulo.className = "rotulo-calle__texto";
+        rotulo.textContent = c.nombre;
+        rotulo.style.transform = `rotate(${anguloEn(seg).toFixed(1)}deg)`;
+        const t = L.tooltip({ permanent: true, direction: "center", className: "rotulo-calle", pane: "calles", interactive: false, opacity: 1 })
+          .setLatLng(ll).setContent(rotulo);
+        t.addTo(capaCalles);
+        rotulos.push(t);
+      });
+      requestAnimationFrame(ordenarRotulos);
+    } catch { /* sin calles: el mapa base ya tiene nombres */ }
+  }
+
   /* ——— Capa del Plan Regulador (imagen oficial del MapServer) ——— */
   const btnCapas = $("#btn-capas");
   const leyenda = $("#leyenda");
   let leyendaCargada = false;
+  // El botón de capas muestra las zonas con su leyenda. La X de la leyenda solo la cierra: las zonas siguen en el
+  // mapa con la opacidad elegida, y el botón vuelve a abrir la leyenda. Quitarlas es una acción aparte.
+  const opacidad = $("#opacidad-prc");
+  const opacidadGuardada = Number(localStorage.getItem("radar.opacidadPRC"));
+  if (opacidadGuardada >= 20 && opacidadGuardada <= 90) opacidad.value = opacidadGuardada;
+  const mostrarOpacidad = () => ($("#opacidad-valor").textContent = `${opacidad.value} %`);
+  mostrarOpacidad();
+  function etiquetaCapas() {
+    const activa = btnCapas.getAttribute("aria-pressed") === "true";
+    btnCapas.setAttribute("aria-label", !activa ? "Mostrar zonas del Plan Regulador"
+      : leyenda.hidden ? "Ver la leyenda de las zonas" : "Ocultar zonas del Plan Regulador");
+  }
   function alternarPRC(mostrar) {
     if (mostrar && !capaPRC) {
-      capaPRC = L.esri.dynamicMapLayer({ url: cfg.prc, layers: [1, 2, 3, 4], opacity: $("#opacidad-prc").value / 100, f: "image" });
+      capaPRC = L.esri.dynamicMapLayer({ url: cfg.prc, layers: [1, 2, 3, 4], opacity: opacidad.value / 100, f: "image" });
     }
     if (mostrar) { capaPRC.addTo(mapa); cargarLeyenda(); } else if (capaPRC) { mapa.removeLayer(capaPRC); }
     btnCapas.setAttribute("aria-pressed", String(mostrar));
-    btnCapas.setAttribute("aria-label", mostrar ? "Ocultar zonas del Plan Regulador" : "Mostrar zonas del Plan Regulador");
     leyenda.hidden = !mostrar;
+    etiquetaCapas();
   }
-  btnCapas.addEventListener("click", () => alternarPRC(btnCapas.getAttribute("aria-pressed") !== "true"));
-  $("[data-cerrar-leyenda]").addEventListener("click", () => { alternarPRC(false); btnCapas.focus(); });
-  $("#opacidad-prc").addEventListener("input", (e) => capaPRC && capaPRC.setOpacity(e.target.value / 100));
+  btnCapas.addEventListener("click", () => {
+    const activa = btnCapas.getAttribute("aria-pressed") === "true";
+    if (activa && leyenda.hidden) { leyenda.hidden = false; etiquetaCapas(); return; }
+    alternarPRC(!activa);
+  });
+  $("[data-cerrar-leyenda]").addEventListener("click", () => { leyenda.hidden = true; etiquetaCapas(); btnCapas.focus(); });
+  $("[data-quitar-zonas]").addEventListener("click", () => { alternarPRC(false); btnCapas.focus(); });
+  opacidad.addEventListener("input", () => {
+    if (capaPRC) capaPRC.setOpacity(opacidad.value / 100);
+    mostrarOpacidad();
+    try { localStorage.setItem("radar.opacidadPRC", opacidad.value); } catch { /* modo privado */ }
+  });
   async function cargarLeyenda() {
     if (leyendaCargada) return;
     const lista = $("#leyenda-lista");
@@ -238,6 +328,7 @@
     }
     estado.lat = +lat.toFixed(6); estado.lon = +lon.toFixed(6); estado.frente = "";
     if (marcador) marcador.setLatLng([lat, lon]); else marcador = L.marker([lat, lon], { icon: iconoRadar, keyboard: false, interactive: false, pane: "radar" }).addTo(mapa);
+    mostrarCalles(estado.lat, estado.lon);
     if (centrar) centrarEn([lat, lon]);
     $("#elegido").hidden = false;
     $("#paso-2").classList.add("con-punto");
@@ -371,6 +462,7 @@
     const p = new URLSearchParams({ lat: estado.lat, lon: estado.lon, giro: estado.giro });
     if (estado.escala) p.set("escala", estado.escala);
     if (estado.frente) p.set("frente_via", estado.frente);
+    if (cfg.diseno) p.set("diseno", cfg.diseno);
     return p;
   }
   function simular() {
@@ -447,14 +539,48 @@
   function anunciar(texto) { anuncio.textContent = ""; setTimeout(() => (anuncio.textContent = texto), 60); }
   // Documentos para Rentas: muestra el bloque del régimen elegido (microempresa familiar o patente comercial).
   // Al imprimir se abren todos los acordeones y después se dejan como estaban.
-  let cerrados = [];
+  let cerrados = [], pestanasOcultas = [];
   window.addEventListener("beforeprint", () => {
     cerrados = $$("#informe details:not([open])");
     cerrados.forEach((d) => (d.open = true));
+    pestanasOcultas = $$("#informe [role=tabpanel][hidden]");
+    pestanasOcultas.forEach((p) => (p.hidden = false));
+    const url = $("#informe [data-impreso-url]");
+    if (url) url.textContent = location.href;
+    const dir = $("#informe [data-impreso-direccion]");
+    if (dir && estado.dir && !estado.dir.endsWith("…")) dir.textContent = estado.dir;
   });
-  window.addEventListener("afterprint", () => { cerrados.forEach((d) => (d.open = false)); cerrados = []; });
+  window.addEventListener("afterprint", () => {
+    cerrados.forEach((d) => (d.open = false)); cerrados = [];
+    pestanasOcultas.forEach((p) => (p.hidden = true)); pestanasOcultas = [];
+  });
+
+  /* ——— Propuesta B: pestañas (patrón ARIA: flechas, Inicio y Fin) ——— */
+  function elegirPestana(tab, { foco = false } = {}) {
+    const lista = tab.closest("[role=tablist]");
+    $$("[role=tab]", lista).forEach((t) => {
+      const activa = t === tab;
+      t.setAttribute("aria-selected", String(activa));
+      t.tabIndex = activa ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !activa;
+    });
+    if (foco) tab.focus();
+    const sup = lista.offsetTop - 8;
+    if (cuerpo.scrollTop > sup) cuerpo.scrollTop = sup;
+  }
+  cuerpo.addEventListener("keydown", (e) => {
+    const tab = e.target.closest("[role=tab]");
+    if (!tab) return;
+    const tabs = $$("[role=tab]", tab.closest("[role=tablist]"));
+    const i = tabs.indexOf(tab);
+    const destino = { ArrowRight: tabs[(i + 1) % tabs.length], ArrowLeft: tabs[(i - 1 + tabs.length) % tabs.length],
+                      Home: tabs[0], End: tabs[tabs.length - 1] }[e.key];
+    if (destino) { e.preventDefault(); elegirPestana(destino, { foco: true }); }
+  });
   function mostrarRegimen(raiz, codigo) {
     $$("[data-regimen-panel]", raiz).forEach((p) => (p.hidden = p.dataset.regimenPanel !== codigo));
+    $$("#informe [data-conteo-regimen]").forEach((n) => (n.hidden = n.dataset.conteoRegimen !== codigo));
   }
   cuerpo.addEventListener("change", (e) => {
     const r = e.target.closest("[data-regimen-opcion]");
@@ -468,6 +594,21 @@
     const f = e.target.closest("[data-frente]");
     if (f) { estado.frente = f.dataset.frente; simular(); return; }
     // Ficha del lugar: otro giro en el mismo punto (mismo frente y escala declarados).
+    const tab = e.target.closest("[role=tab]");
+    if (tab) { elegirPestana(tab); return; }
+    const sig = e.target.closest("[data-ir-pestana]");
+    if (sig) { const t = document.getElementById(sig.dataset.irPestana); if (t) elegirPestana(t, { foco: true }); return; }
+    // Propuesta A: el resumen abre su sección y la lleva arriba.
+    const sec = e.target.closest("[data-abrir-seccion]");
+    if (sec) {
+      const d = document.getElementById(sec.dataset.abrirSeccion);
+      if (d) {
+        d.open = true;
+        cuerpo.scrollTo({ top: d.offsetTop - 8, behavior: reducirMovimiento ? "auto" : "smooth" });
+        $("summary", d).focus({ preventScroll: true });
+      }
+      return;
+    }
     const g = e.target.closest("[data-cambiar-giro]");
     if (g && radios.some((r) => r.value === g.dataset.cambiarGiro)) { elegirGiro(g.dataset.cambiarGiro); simular(); return; }
     if (e.target.closest("[data-reintentar]")) { simular(); return; }
@@ -577,6 +718,7 @@
     if (estado.giro) p.set("giro", estado.giro);
     if (estado.escala) p.set("escala", estado.escala);
     if (estado.frente) p.set("frente_via", estado.frente);
+    if (cfg.diseno) p.set("diseno", cfg.diseno);
     history.replaceState({ paso: estado.paso }, "", p.toString() ? `?${p}` : location.pathname);
   }
   async function compartir() {
@@ -586,6 +728,13 @@
       else { await navigator.clipboard.writeText(location.href); avisar("Enlace copiado. Puedes pegarlo donde quieras."); }
     } catch { /* el usuario canceló */ }
   }
+
+  $$("[data-diseno-propuesta]").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    const p = new URLSearchParams(location.search);
+    p.set("diseno", a.dataset.disenoPropuesta);
+    location.search = p.toString();
+  }));
 
   /* ——— Avisos breves ——— */
   let tostada;

@@ -1,0 +1,13 @@
+{% for v in vm.frentes_sugeridos %}
+<section class="pregunta" aria-labelledby="t-frente-{{ forloop.counter }}">
+  <span class="pregunta__icono" aria-hidden="true"><svg><use href="#i-via"/></svg></span>
+  <div>
+    <h3 class="pregunta__titulo" id="t-frente-{{ forloop.counter }}">¿Tu local da a {{ v.via }}?</h3>
+    <p class="sutil">Pasa a {{ v.distancia_eje_m|floatformat:0 }} m del punto y es {{ v.cumple }}{% if v.ancho_m %} (ancho existente: {{ v.ancho_m|floatformat:0 }} m){% endif %}. Si el acceso de tu local da a esta vía, la condición se cumple.</p>
+    <button type="button" class="boton boton--primario boton--chico" data-frente="{{ v.codigo }}">Sí, mi local da a esta vía</button>
+  </div>
+</section>
+{% endfor %}
+{% if vm.frente_confirmado %}
+<p class="nota-confirmada"><svg aria-hidden="true"><use href="#i-check"/></svg> Indicaste que tu local da a <strong>{{ vm.frente_confirmado.via }}</strong>. La DOM lo verificará en el Certificado de Informaciones Previas. <button type="button" class="enlace" data-frente="">Deshacer</button></p>
+{% endif %}
