@@ -371,6 +371,7 @@ def test_nombre_de_calle_como_letrero():
     assert _nombre_calle("DE LA VICTORIA", "AVENIDA") == "Av. De la Victoria"
     assert _nombre_calle("LOS HUEMULES", "PASAJE") == "Pje. Los Huemules"
     assert _nombre_calle("EL PORVENIR", "CALLE") == "El Porvenir"
+    assert _nombre_calle("LIBERTADOR BERNARDO O'HIGGINS", "AVENIDA") == "Av. Libertador Bernardo O'Higgins"
 
 
 @pytest.mark.parametrize("params", [{}, {"lat": "x", "lon": "-70.7"}, {"lat": "10", "lon": "-70.7"}])

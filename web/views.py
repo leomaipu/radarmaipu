@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import OrderedDict
 
 import httpx
@@ -145,6 +146,7 @@ def _nombre_calle(nombre: str, clase: str | None) -> str:
     """'LOS PAJARITOS', 'AVENIDA' -> 'Av. Los Pajaritos' (como se lee en un letrero)."""
     palabras = nombre.lower().split()
     titulo = " ".join(w if i and w in _MENORES else w[:1].upper() + w[1:] for i, w in enumerate(palabras))
+    titulo = re.sub(r"'(\w)", lambda m: "'" + m.group(1).upper(), titulo)  # O'Higgins
     prefijo = ABREVIATURAS_CALLE.get((clase or "").upper())
     return f"{prefijo} {titulo}" if prefijo else titulo
 

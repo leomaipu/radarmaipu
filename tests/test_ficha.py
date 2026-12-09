@@ -324,7 +324,7 @@ def test_panel_sin_zona_no_ofrece_otros_giros(monkeypatch, db):
 
 def test_panel_con_frente_confirmado(web):
     html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar", "frente_via": "T8P"}).content.decode()
-    assert "Indicaste que tu local da a Av. Pajaritos" in html and "Se puede</p>" in html
+    assert "Indicaste que tu local da a Av. Pajaritos" in html and "Se puede</h3>" in html
 
 
 def test_documentos_para_rentas_por_regimen(web):

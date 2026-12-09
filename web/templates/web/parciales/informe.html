@@ -1,6 +1,6 @@
 {% with f=vm.ficha ck=inf.checklist_rentas c=inf.comercio_cercano %}
 {# Tres propuestas para ordenar el mismo contenido (diseno a, b o c). Las piezas viven en parciales/informe/. #}
-<article class="informe informe--{{ vm.estado.clase }} diseno-{{ diseno }}" data-estado="{{ vm.codigo_estado }}" data-diseno="{{ diseno }}" tabindex="-1" id="informe" aria-labelledby="t-lugar">
+<article class="informe informe--{{ vm.estado.clase }} diseno-{{ diseno }}" data-estado="{{ vm.codigo_estado }}" data-diseno="{{ diseno }}" tabindex="-1" id="informe" aria-labelledby="t-lugar" aria-describedby="t-veredicto">
   {% include "web/parciales/informe/_cabecera.html" %}
 
   {% if diseno == "b" %}
