@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 14-app-radar.sh — Publica "Radar Maipú" (simulador de negocio, Django + GeoDjango) en https://radar.maiproject.cl
-#   (el 12 y el 13 ya existen — 12-correo, 13-app-jpltag)
+#   (el 12 y el 13 quedaron usados — 12-correo descartado, 13-app-jpltag dado de baja)
 #   - Base PostGIS PROPIA (maipu-radar-db, PostgreSQL 17 + PostGIS 3.5): el PostgreSQL compartido no trae
 #     PostGIS y no se toca. Corre como usuario 999, solo lectura, sin capacidades, en una red interna
 #     a la que solo llega la app. Datos en /maipu/data/radar-postgis.

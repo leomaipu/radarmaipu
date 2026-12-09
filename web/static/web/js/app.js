@@ -482,7 +482,6 @@
     const p = new URLSearchParams({ lat: estado.lat, lon: estado.lon, giro: estado.giro });
     if (estado.escala) p.set("escala", estado.escala);
     if (estado.frente) p.set("frente_via", estado.frente);
-    if (cfg.diseno) p.set("diseno", cfg.diseno);
     return p;
   }
   function simular() {
@@ -559,43 +558,17 @@
   function anunciar(texto) { anuncio.textContent = ""; setTimeout(() => (anuncio.textContent = texto), 60); }
   // Documentos para Rentas: muestra el bloque del régimen elegido (microempresa familiar o patente comercial).
   // Al imprimir se abren todos los acordeones y después se dejan como estaban.
-  let cerrados = [], pestanasOcultas = [];
+  let cerrados = [];
   window.addEventListener("beforeprint", () => {
     cerrados = $$("#informe details:not([open])");
     cerrados.forEach((d) => (d.open = true));
-    pestanasOcultas = $$("#informe [role=tabpanel][hidden]");
-    pestanasOcultas.forEach((p) => (p.hidden = false));
     const url = $("#informe [data-impreso-url]");
     if (url) url.textContent = urlPublica();
   });
   window.addEventListener("afterprint", () => {
     cerrados.forEach((d) => (d.open = false)); cerrados = [];
-    pestanasOcultas.forEach((p) => (p.hidden = true)); pestanasOcultas = [];
   });
 
-  /* ——— Propuesta B: pestañas (patrón ARIA: flechas, Inicio y Fin) ——— */
-  function elegirPestana(tab, { foco = false } = {}) {
-    const lista = tab.closest("[role=tablist]");
-    $$("[role=tab]", lista).forEach((t) => {
-      const activa = t === tab;
-      t.setAttribute("aria-selected", String(activa));
-      t.tabIndex = activa ? 0 : -1;
-      const panel = document.getElementById(t.getAttribute("aria-controls"));
-      if (panel) panel.hidden = !activa;
-    });
-    if (foco) tab.focus();
-    const sup = lista.offsetTop - 8;
-    if (cuerpo.scrollTop > sup) cuerpo.scrollTop = sup;
-  }
-  cuerpo.addEventListener("keydown", (e) => {
-    const tab = e.target.closest("[role=tab]");
-    if (!tab) return;
-    const tabs = $$("[role=tab]", tab.closest("[role=tablist]"));
-    const i = tabs.indexOf(tab);
-    const destino = { ArrowRight: tabs[(i + 1) % tabs.length], ArrowLeft: tabs[(i - 1 + tabs.length) % tabs.length],
-                      Home: tabs[0], End: tabs[tabs.length - 1] }[e.key];
-    if (destino) { e.preventDefault(); elegirPestana(destino, { foco: true }); }
-  });
   function mostrarRegimen(raiz, codigo) {
     $$("[data-regimen-panel]", raiz).forEach((p) => (p.hidden = p.dataset.regimenPanel !== codigo));
     $$("#informe [data-conteo-regimen]").forEach((n) => (n.hidden = n.dataset.conteoRegimen !== codigo));
@@ -612,21 +585,6 @@
     const f = e.target.closest("[data-frente]");
     if (f) { estado.frente = f.dataset.frente; simular(); return; }
     // Ficha del lugar: otro giro en el mismo punto (mismo frente y escala declarados).
-    const tab = e.target.closest("[role=tab]");
-    if (tab) { elegirPestana(tab); return; }
-    const sig = e.target.closest("[data-ir-pestana]");
-    if (sig) { const t = document.getElementById(sig.dataset.irPestana); if (t) elegirPestana(t, { foco: true }); return; }
-    // Propuesta A: el resumen abre su sección y la lleva arriba.
-    const sec = e.target.closest("[data-abrir-seccion]");
-    if (sec) {
-      const d = document.getElementById(sec.dataset.abrirSeccion);
-      if (d) {
-        d.open = true;
-        cuerpo.scrollTo({ top: d.offsetTop - 8, behavior: reducirMovimiento ? "auto" : "smooth" });
-        $("summary", d).focus({ preventScroll: true });
-      }
-      return;
-    }
     const g = e.target.closest("[data-cambiar-giro]");
     if (g && radios.some((r) => r.value === g.dataset.cambiarGiro)) { elegirGiro(g.dataset.cambiarGiro); simular(); return; }
     if (e.target.closest("[data-reintentar]")) { simular(); return; }
@@ -737,14 +695,9 @@
     if (estado.giro) p.set("giro", estado.giro);
     if (estado.escala) p.set("escala", estado.escala);
     if (estado.frente) p.set("frente_via", estado.frente);
-    if (cfg.diseno) p.set("diseno", cfg.diseno);
     history.replaceState({ paso: estado.paso }, "", p.toString() ? `?${p}` : location.pathname);
   }
-  function urlPublica() {
-    const u = new URL(location.href);
-    u.searchParams.delete("diseno");
-    return u.toString();
-  }
+  const urlPublica = () => location.href;
   async function compartir() {
     const datos = { title: "Radar Maipú", text: `Simulación: ${cfg.giros[estado.giro] || ""} en ${estado.dir || "Maipú"}`, url: urlPublica() };
     try {
@@ -752,13 +705,6 @@
       else { await navigator.clipboard.writeText(datos.url); avisar("Enlace copiado. Puedes pegarlo donde quieras."); }
     } catch { /* el usuario canceló */ }
   }
-
-  $$("[data-diseno-propuesta]").forEach((a) => a.addEventListener("click", (e) => {
-    e.preventDefault();
-    const p = new URLSearchParams(location.search);
-    p.set("diseno", a.dataset.disenoPropuesta);
-    location.search = p.toString();
-  }));
 
   /* ——— Avisos breves ——— */
   let tostada;

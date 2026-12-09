@@ -1,36 +1,8 @@
 {% with f=vm.ficha ck=inf.checklist_rentas c=inf.comercio_cercano %}
-{# Tres propuestas para ordenar el mismo contenido (diseno a, b o c). Las piezas viven en parciales/informe/. #}
-<article class="informe informe--{{ vm.estado.clase }} diseno-{{ diseno }}" data-estado="{{ vm.codigo_estado }}" data-diseno="{{ diseno }}" tabindex="-1" id="informe" aria-labelledby="t-lugar" aria-describedby="t-veredicto">
+{# Informe como hoja de ruta: la respuesta en la ficha y luego los pasos del trámite. Las piezas viven en parciales/informe/. #}
+<article class="informe informe--{{ vm.estado.clase }} diseno-c" data-estado="{{ vm.codigo_estado }}" tabindex="-1" id="informe" aria-labelledby="t-lugar" aria-describedby="t-veredicto">
   {% include "web/parciales/informe/_cabecera.html" %}
 
-  {% if diseno == "b" %}
-  {# ——— B · Pestañas: una sección a la vez ——— #}
-  <div class="pestanas" role="tablist" aria-label="Secciones del informe">
-    <button type="button" role="tab" class="pestana" id="tab-resultado" aria-controls="pan-resultado" aria-selected="true">Resultado</button>
-    <button type="button" role="tab" class="pestana" id="tab-tramite" aria-controls="pan-tramite" aria-selected="false" tabindex="-1">Trámite{% for r in ck.regimenes %}{% if r.disponible %} <span class="pestana__n" data-conteo-regimen="{{ r.codigo }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>{{ r.n_documentos }}</span>{% endif %}{% endfor %}</button>
-    <button type="button" role="tab" class="pestana" id="tab-mas" aria-controls="pan-mas" aria-selected="false" tabindex="-1">Detalles</button>
-  </div>
-  <section class="panel-pestana" role="tabpanel" id="pan-resultado" aria-labelledby="tab-resultado" tabindex="0">
-    {% include "web/parciales/informe/_frentes.html" %}
-    {% if f.otros %}<h3 class="seccion__titulo">¿Qué más se puede abrir aquí?</h3>{% include "web/parciales/informe/_otros_usos.html" %}{% endif %}
-    <button type="button" class="siguiente" data-ir-pestana="tab-tramite">Siguiente: documentos para Rentas <svg aria-hidden="true"><use href="#i-flecha"/></svg></button>
-  </section>
-  <section class="panel-pestana" role="tabpanel" id="pan-tramite" aria-labelledby="tab-tramite" tabindex="0" hidden>
-    <h3 class="solo-impresion seccion__titulo">Documentos para Rentas</h3>
-    {% include "web/parciales/_checklist.html" %}
-  </section>
-  <section class="panel-pestana" role="tabpanel" id="pan-mas" aria-labelledby="tab-mas" tabindex="0" hidden>
-    {% if c and c.total is not None %}
-    <h3 class="seccion__titulo seccion__titulo--primera">Comercio cercano</h3>
-    {% include "web/parciales/informe/_comercio.html" %}
-    {% endif %}
-    <h3 class="seccion__titulo">Detalle técnico{% if vm.zona_codigo %} · zona {{ vm.zona_codigo }}{% endif %}</h3>
-    {% include "web/parciales/informe/_tecnico.html" %}
-    <h3 class="seccion__titulo">Normas de la zona</h3>
-    {% include "web/parciales/informe/_normas.html" %}
-  </section>
-
-  {% elif diseno == "c" %}
   {# ——— C · Hoja de ruta: pasos numerados, como un trámite ——— #}
   <ol class="ruta" role="list">
     {% if vm.frentes_sugeridos or vm.frente_confirmado %}
@@ -49,7 +21,7 @@
     </li>
     {% if c and c.total is not None %}
     <li class="ruta__paso">
-      <details class="ruta__det">
+      <details class="ruta__det" id="ruta-comercio">
         <summary><span class="ruta__num" aria-hidden="true"></span><span class="ruta__txt"><span class="ruta__titulo">Mira quién está cerca</span><span class="ruta__sub">{{ c.total }} negocios a {{ c.radio_m|floatformat:0 }} m{% if c.similares %}, {{ c.similares }} parecidos al tuyo{% endif %}</span></span></summary>
         <div class="ruta__cuerpo">{% include "web/parciales/informe/_comercio.html" %}</div>
       </details>
@@ -67,7 +39,7 @@
     </li>
     {% if f.otros %}
     <li class="ruta__paso">
-      <details class="ruta__det">
+      <details class="ruta__det" id="ruta-otros">
         <summary><span class="ruta__num" aria-hidden="true"></span><span class="ruta__txt"><span class="ruta__titulo">¿Y si fuera otro negocio?</span><span class="ruta__sub">{{ f.otros|length }} negocios evaluados en este punto</span></span></summary>
         <div class="ruta__cuerpo">{% include "web/parciales/informe/_otros_usos.html" %}</div>
       </details>
@@ -75,54 +47,6 @@
     {% endif %}
   </ol>
 
-  {% else %}
-  {# ——— A · Resumen y acordeones: lo esencial primero, el detalle a un toque ——— #}
-  {% include "web/parciales/informe/_frentes.html" %}
-  <section class="resumen" aria-labelledby="t-resumen">
-    <h3 class="resumen__titulo" id="t-resumen">En resumen</h3>
-    <ul class="resumen__lista" role="list">
-      <li><button type="button" class="resumen__item" data-abrir-seccion="sec-tramite">
-        <span class="resumen__icono resumen__icono--mag" aria-hidden="true"><svg><use href="#i-lista"/></svg></span>
-        <span class="resumen__texto">{% for r in ck.regimenes %}{% if r.disponible %}<strong data-conteo-regimen="{{ r.codigo }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>{{ r.n_documentos }} documentos para Rentas{% if r.si_te_aplica %} + otros según tu caso{% endif %}</strong>{% endif %}{% endfor %}<span>Qué llevar, qué revisan del lugar y cómo hacer el trámite</span></span>
-        <svg class="resumen__ir" aria-hidden="true"><use href="#i-flecha"/></svg></button></li>
-      {% if c and c.total is not None %}
-      <li><button type="button" class="resumen__item" data-abrir-seccion="sec-comercio">
-        <span class="resumen__icono resumen__icono--tur" aria-hidden="true"><svg><use href="#i-tienda"/></svg></span>
-        <span class="resumen__texto"><strong>{{ c.total }} negocios a menos de {{ c.radio_m|floatformat:0 }} m</strong><span>{% if c.similares %}{{ c.similares }} de rubro parecido al tuyo{% else %}Ninguno de rubro parecido al tuyo{% endif %}</span></span>
-        <svg class="resumen__ir" aria-hidden="true"><use href="#i-flecha"/></svg></button></li>
-      {% endif %}
-      <li><button type="button" class="resumen__item" data-abrir-seccion="sec-tecnico">
-        <span class="resumen__icono resumen__icono--ama" aria-hidden="true"><svg><use href="#i-norma"/></svg></span>
-        <span class="resumen__texto"><strong>{% if vm.zona_codigo %}Zona {{ vm.zona_codigo }} del Plan Regulador{% else %}Plan Regulador{% endif %}</strong><span>Detalle técnico{% if vm.advertencias %}: {{ vm.advertencias|length }} condiciones y advertencias{% endif %}</span></span>
-        <svg class="resumen__ir" aria-hidden="true"><use href="#i-flecha"/></svg></button></li>
-    </ul>
-  </section>
-
-  <details class="acordeon acordeon--rentas" id="sec-tramite">
-    <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-lista"/></svg></span>Documentos para Rentas</summary>
-    {% include "web/parciales/_checklist.html" %}
-  </details>
-  {% if c and c.total is not None %}
-  <details class="acordeon" id="sec-comercio">
-    <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-tienda"/></svg></span>Comercio cercano <span class="contador">{{ c.total }}</span></summary>
-    {% include "web/parciales/informe/_comercio.html" %}
-  </details>
-  {% endif %}
-  <details class="acordeon" id="sec-normas">
-    <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-norma"/></svg></span>Normas de la zona</summary>
-    {% include "web/parciales/informe/_normas.html" %}
-  </details>
-  <details class="acordeon" id="sec-tecnico"{% if vm.abrir_detalle %} open{% endif %}>
-    <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-alerta"/></svg></span>Detalle técnico{% if vm.zona_codigo %} · zona {{ vm.zona_codigo }}{% endif %}{% if vm.advertencias %} <span class="contador" aria-hidden="true">{{ vm.advertencias|length }}</span><span class="sr">({{ vm.advertencias|length }} advertencias)</span>{% endif %}</summary>
-    {% include "web/parciales/informe/_tecnico.html" %}
-  </details>
-  {% if f.otros %}
-  <details class="acordeon" id="sec-otros">
-    <summary><span class="acordeon__icono"><svg aria-hidden="true"><use href="#i-giro"/></svg></span>Otros negocios en este lugar <span class="contador">{{ f.otros|length }}</span></summary>
-    {% include "web/parciales/informe/_otros_usos.html" %}
-  </details>
-  {% endif %}
-  {% endif %}
 
   {% if c and c.total is None %}<p class="sutil">El comercio cercano no está disponible por ahora.</p>{% endif %}
   <p class="fecha sutil">Generado el {{ inf.fecha_generacion|slice:":10" }} · versión {{ inf.version_informe }}<span class="solo-impresion"> · <span data-impreso-url></span></span></p>

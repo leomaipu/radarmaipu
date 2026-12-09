@@ -187,12 +187,6 @@
   <p>Un almacén o una peluquería de barrio suelen ser de escala básica. Si no lo sabes, deja <strong>«No lo sé»</strong>: revisaremos las escalas básica, menor y mediana.</p>
 </dialog>
 
-{% if propuestas %}
-<nav class="propuestas" aria-label="Propuestas de diseño del informe">
-  <span>Propuesta</span>
-  {% for d, nombre in propuestas %}<a href="?diseno={{ d }}" data-diseno-propuesta="{{ d }}"{% if d == diseno %} aria-current="true"{% endif %} title="{{ nombre }}">{{ d|upper }}</a>{% endfor %}
-</nav>
-{% endif %}
 {{ config_js|json_script:"config-radar" }}
 <script src="{% static 'web/vendor/leaflet/leaflet.js' %}" defer></script>
 <script src="{% static 'web/vendor/esri-leaflet.js' %}" defer></script>

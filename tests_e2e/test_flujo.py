@@ -162,7 +162,7 @@ def test_horizontal_aviso_y_resultado_sin_desplazar(navegador, ancho, alto):
 def test_ficha_cambia_de_giro_en_el_mismo_punto(pagina):
     pagina.goto(BASE + ZH5_TALLER)
     esperar_informe(pagina)
-    pagina.click("#sec-otros > summary")  # propuesta A: los otros negocios van en un acordeón
+    pagina.click("#ruta-otros > summary")  # el último paso de la hoja de ruta
     destino = pagina.get_attribute("#informe [data-cambiar-giro] >> nth=0", "data-cambiar-giro")
     pagina.click("#informe [data-cambiar-giro] >> nth=0")
     pagina.wait_for_function("(g) => location.search.includes('giro=' + g)", arg=destino)
@@ -191,7 +191,7 @@ def test_filtro_de_tipo_de_patente(pagina):
     filtros = pagina.locator("[data-filtro-patentes] [data-categoria]")
     if filtros.count() == 0:
         pytest.skip("Sin patentes cerca de este punto")
-    pagina.click("[data-abrir-seccion='sec-comercio']")  # propuesta A: el resumen abre el comercio cercano
+    pagina.click("#ruta-comercio > summary")  # paso «Mira quién está cerca»
     pagina.evaluate("document.querySelector('.hoja').dataset.altura = 'baja'")
     pagina.evaluate("window.dispatchEvent(new Event('resize'))")
     b = pagina.locator("[data-filtro-patentes] [data-categoria='comercial']")
@@ -245,17 +245,4 @@ def test_nombres_de_calles_cercanas(navegador):
     assert visibles >= 3
     # La calle más cercana (la primera) siempre encuentra un lugar libre.
     assert pg.evaluate("document.querySelector('.rotulo-calle').style.visibility") != "hidden"
-    ctx.close()
-
-
-def test_pestanas_con_teclado(navegador):
-    ctx = navegador.new_context(viewport={"width": 1440, "height": 900})
-    pg = ctx.new_page()
-    pg.goto(BASE + ZH5_TALLER + "&diseno=b")
-    esperar_informe(pg)
-    pg.focus("#tab-resultado")
-    pg.keyboard.press("ArrowRight")
-    assert pg.get_attribute("#tab-tramite", "aria-selected") == "true" and pg.is_visible("#pan-tramite")
-    pg.keyboard.press("End")
-    assert pg.is_visible("#pan-mas") and pg.is_hidden("#pan-resultado")
     ctx.close()

@@ -24,9 +24,6 @@ from nucleo import informe as informe_mod
 from .presentacion import lenguaje, presentar
 
 ESCALAS = [("", "No lo sé"), ("basico", "Básico"), ("menor", "Menor"), ("mediano", "Mediano"), ("mayor", "Mayor")]
-# Propuestas de diseño del informe para elegir con Rentas y la DOM (?diseno=a|b|c). La primera es la de siempre.
-DISENOS = ("a", "b", "c")
-NOMBRES_DISENO = {"a": "Resumen y acordeones", "b": "Pestañas", "c": "Hoja de ruta"}
 POPULARES = ["abarrotes", "bazar", "peluqueria", "restaurante", "farmacia", "taller_mecanico", "vestuario_calzado",
              "panaderia_venta"]
 
@@ -46,11 +43,7 @@ def _giros_agrupados(cfg: dict) -> list[dict]:
 def inicio(request):
     cfg = prc_config.cargar()
     giros = cfg["giros"]["giros"]
-    diseno = request.GET.get("diseno")
     contexto = {
-        # El selector de propuestas solo aparece si la URL trae ?diseno= (revisión interna, no para el vecino).
-        "diseno": diseno if diseno in DISENOS else None,
-        "propuestas": [(d, NOMBRES_DISENO[d]) for d in DISENOS] if diseno in DISENOS else [],
         "grupos": _giros_agrupados(cfg),
         "populares": [{"codigo": c, "nombre": giros[c]["nombre"]} for c in POPULARES if c in giros],
         "escalas": ESCALAS,
@@ -62,7 +55,6 @@ def inicio(request):
             "radio": settings.RADAR["RADIO_COMERCIO_M"],
             "urls": {"informe": reverse("web:panel_informe"), "leyenda": reverse("web:leyenda"),
                      "calles": reverse("web:panel_calles"), "direccion": "/api/direccion"},
-            "diseno": diseno if diseno in DISENOS else "",
             "giros": {c: g["nombre"] for c, g in giros.items()},
             "debug": settings.DEBUG,
         },
@@ -97,9 +89,8 @@ def panel_informe(request):
     cc = inf.get("comercio_cercano", {})
     puntos = {"puntos": cc.get("puntos", []), "familias": cc.get("familias", [])}
     otros = informe_mod.evaluar_otros(inf, cfg, lenguaje()["giros_referencia"], escala)
-    diseno = request.GET.get("diseno") if request.GET.get("diseno") in DISENOS else DISENOS[0]
     return render(request, "web/parciales/informe.html", {
-        "inf": inf, "vm": presentar(inf, otros=otros, cfg=cfg), "escala": escala or "", "diseno": diseno,
+        "inf": inf, "vm": presentar(inf, otros=otros, cfg=cfg), "escala": escala or "",
         "puntos": puntos,
         "consulta": {"lat": lat, "lon": lon, "giro": giro, "escala": escala or ""},
     })
