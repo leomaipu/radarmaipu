@@ -294,7 +294,7 @@ def web(monkeypatch, db):
 
 def test_panel_muestra_la_ficha_del_lugar(web):
     html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar"}).content.decode()
-    assert "Maipú Norte - Sector Villas Pehuén" in html and "¿Qué se puede abrir aquí?" in html
+    assert "Maipú Norte - Sector Villas Pehuén" in html and "veredicto__titulo" in html
     assert LENG["ficha"]["marca_principal"] in html and "Se puede en escala básica (de barrio)" in html
     assert LENG["riesgos_chip"]["AR-2"] in html and "Vía del Plan Regulador: por confirmar" in html
     # El aviso legal va antes del resultado y no dentro de un acordeón.
@@ -360,8 +360,9 @@ def test_las_tres_propuestas_muestran_lo_mismo(web, diseno):
     for texto in ("veredicto__titulo", "Documentos que debes llevar", "Solo si te aplica", "Cómo hacer el trámite",
                   "Resultado según el Plan Regulador", "Art. 34, ZH-6", "data-imprimir", "data-compartir"):
         assert texto in html, texto
-    # La barra de acciones va arriba: antes del veredicto.
-    assert html.index("data-imprimir") < html.index("veredicto__titulo")
+    # Orden: aviso legal, veredicto (dentro de la ficha) y la barra de acciones, antes de cualquier sección.
+    assert html.index("Informe orientativo.") < html.index("veredicto__titulo") < html.index("data-imprimir")
+    assert html.index("data-imprimir") < html.index("Documentos que debes llevar")
     assert 'data-ir="1"' in html and 'data-ir="2"' in html
 
 

@@ -136,7 +136,9 @@
       }
     });
   }
-  mapa.on("zoomend moveend", () => requestAnimationFrame(ordenarRotulos));
+  // Los grupos del comercio se redibujan después de zoomend: se vuelve a ordenar cuando terminan.
+  let esperaRotulos;
+  mapa.on("zoomend moveend", () => { requestAnimationFrame(ordenarRotulos); clearTimeout(esperaRotulos); esperaRotulos = setTimeout(ordenarRotulos, 450); });
   capaComercio.on("animationend spiderfied unspiderfied", () => requestAnimationFrame(ordenarRotulos));
   function limpiarCalles() { capaCalles.clearLayers(); rotulos = []; }
   async function mostrarCalles(lat, lon) {
@@ -191,6 +193,7 @@
     }
     if (mostrar) { capaPRC.addTo(mapa); cargarLeyenda(); } else if (capaPRC) { mapa.removeLayer(capaPRC); }
     btnCapas.classList.toggle("control--activo", mostrar);  // las zonas están en el mapa
+    btnCapas.setAttribute("aria-label", mostrar ? "Zonas del Plan Regulador (en el mapa)" : "Zonas del Plan Regulador");
     verLeyenda(mostrar);
   }
   btnCapas.addEventListener("click", () => {
@@ -762,6 +765,7 @@
   function avisar(texto) {
     if (!tostada) {
       tostada = document.createElement("div");
+      tostada.className = "tostada";
       tostada.setAttribute("role", "status");
       tostada.style.cssText = "position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:1500;background:#10174A;color:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 18px 48px rgb(16 23 74/.3);max-width:calc(100vw - 32px);font-size:.9rem;transition:opacity .2s";
       document.body.append(tostada);

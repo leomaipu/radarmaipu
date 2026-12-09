@@ -294,7 +294,7 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .ojo--ficha { color: rgb(255 255 255 / .8); margin-top: 0; padding-right: 48px; }
 .ficha__direccion { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: .9rem; color: rgb(255 255 255 / .86); }
 .ficha__direccion svg { width: 1rem; height: 1rem; }
-.ficha__titulo { font-weight: 800; font-size: clamp(1.45rem, 6vw, 1.85rem); letter-spacing: -.015em; text-wrap: balance; margin-bottom: 8px; }
+.ficha__titulo { font-weight: 800; font-size: clamp(1.2rem, 5vw, 1.5rem); letter-spacing: -.015em; text-wrap: balance; margin-bottom: 8px; }
 .ficha__texto { margin: 0 0 12px; font-size: .98rem; line-height: 1.45; color: rgb(255 255 255 / .92); max-width: 60ch; }
 .ficha__datos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .dato {
@@ -491,17 +491,24 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .boton-accion:focus-visible { box-shadow: var(--foco); outline: none; }
 .boton-accion--texto { border-color: transparent; background: var(--fondo-2); }
 .barra-informe__sep { display: none; }
-.boton-accion .corto { display: none; }
+.boton-accion .corto, .aviso--informe .corto { display: none; }
+.tecnico__lugar { margin: 0 0 10px; }
 /* Teléfono: una sola fila de cuatro botones (ícono arriba) para que el resultado se vea sin desplazarse. */
 @media (max-width: 639px) {
-  .barra-informe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 12px; }
-  .boton-accion { gap: 3px; min-height: 44px; padding: 4px 2px; font-size: .74rem; letter-spacing: -.01em; }
+  .barra-informe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
+  .boton-accion { flex-direction: column; gap: 1px; min-height: 48px; padding: 4px 2px; border-radius: var(--r-m); font-size: .74rem; line-height: 1.1; white-space: normal; text-align: center; }
   .boton-accion svg { width: 16px; height: 16px; }
-  .boton-accion .largo { display: none; }
-  .boton-accion .corto { display: inline; }
+  .boton-accion .largo, .aviso--informe .largo { display: none; }
+  .boton-accion .corto, .aviso--informe .corto { display: inline; }
+  /* La respuesta primero: la descripción del barrio pasa al detalle técnico. */
+  .ficha__texto, .veredicto__puntos { display: none; }
+  .ficha__datos { margin-top: 8px; }
+  .seccion__titulo--primera { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .app[data-paso="3"] .pasos { display: none; }
-  .aviso--informe { font-size: .74rem; padding: 8px 10px; margin-bottom: 10px; }
-  .aviso--informe svg { width: 16px; height: 16px; }
+  .informe .ficha .aviso--informe { font-size: .74rem; padding-bottom: 8px; margin-bottom: 8px; }
+  .informe .ficha .uso--principal { margin-top: 10px; padding: 12px 14px; gap: 12px; }
+  .uso--principal .uso__sello { width: 36px; height: 36px; }
+  .uso__estado { font-size: 1.2rem; }
   .ficha { padding: 14px 16px; margin-bottom: 10px; }
   .ficha__texto { font-size: .88rem; margin-bottom: 10px; }
   .ficha__titulo { margin-bottom: 4px; }
@@ -509,7 +516,11 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .pestanas { gap: 2px; }
 }
 @media (max-width: 419px) { .pestana { flex: 1 1 auto; padding: 0 6px; font-size: .8rem; } }
-.aviso--informe { padding: 10px 12px; font-size: .8rem; }
+/* Aviso legal: primera línea de la ficha, antes del resultado. */
+.ficha .aviso--informe { margin: 0 0 12px; padding: 0 0 10px; border-radius: 0; background: none; color: rgb(255 255 255 / .86); border-bottom: 1px solid rgb(255 255 255 / .16); font-size: .78rem; }
+.ficha .aviso--informe svg { color: var(--amarillo); width: 16px; height: 16px; }
+/* El veredicto, dentro de la ficha: una tarjeta clara con el color del resultado. */
+.ficha .uso--principal { margin: 14px 0 0; border-radius: var(--r-l); color: var(--azul); }
 
 .seccion__titulo { font-size: 1.05rem; font-weight: 700; margin: 22px 0 10px; }
 .seccion__titulo--primera { margin-top: 0; }
@@ -538,7 +549,7 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .contador--suave { width: auto; background: #fff; color: var(--azul); border: 1px solid var(--linea); font-weight: 500; }
 
 /* ——— A · Resumen ——— */
-.diseno-a .uso--principal, .diseno-b .uso--principal, .diseno-c .uso--principal { border-radius: var(--r-l); margin-bottom: 14px; }
+.barra-informe + * { margin-top: 0; }
 .resumen { margin: 4px 0 18px; }
 .resumen__titulo { margin: 0 0 8px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
 .resumen__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -569,7 +580,9 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .siguiente:focus-visible { box-shadow: var(--foco); outline: none; }
 
 /* ——— C · Hoja de ruta ——— */
-.ruta { list-style: none; margin: 0; padding: 0; position: relative; }
+.ruta { list-style: none; margin: 0; padding: 0; position: relative; counter-reset: paso; }
+.ruta__paso { counter-increment: paso; }
+.ruta__num::before { content: counter(paso); }
 .ruta__paso { position: relative; padding-left: 50px; padding-bottom: 6px; }
 .ruta__paso::before { content: ""; position: absolute; left: 17px; top: 44px; bottom: -6px; width: 2px; background: repeating-linear-gradient(to bottom, var(--linea) 0 6px, transparent 6px 10px); }
 .ruta__paso:last-child::before { display: none; }
@@ -587,6 +600,8 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .ruta__titulo { font-weight: 800; font-size: 1.08rem; letter-spacing: -.01em; }
 .ruta__sub { font-size: .86rem; color: var(--tinta-2); }
 .ruta__sub [hidden] { display: none; }
+.ruta__det[open] .ruta__sub { display: none; }
+.ruta__det[open] > summary { min-height: 52px; }
 .ruta__cuerpo { padding: 2px 0 18px; display: grid; gap: 12px; }
 .ruta__cuerpo > .uso--principal { margin-bottom: 0; }
 .ruta__cuerpo .pregunta { margin-bottom: 0; }
@@ -776,11 +791,11 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   /* Sin la barra de pasos en el resultado (la barra de acciones la reemplaza) y acciones con texto corto. */
   .app[data-paso="3"] .pasos { display: none; }
   .barra-informe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
-  .boton-accion { gap: 4px; min-height: 40px; padding: 2px 4px; font-size: .74rem; }
+  .boton-accion { flex-direction: column; gap: 0; min-height: 44px; padding: 2px; border-radius: var(--r-m); font-size: .72rem; line-height: 1.05; white-space: normal; text-align: center; }
   .boton-accion svg { width: 15px; height: 15px; }
-  .boton-accion .largo { display: none; }
-  .boton-accion .corto { display: inline; }
-  .aviso--informe { margin-bottom: 8px; }
+  .boton-accion .largo, .aviso--informe .largo { display: none; }
+  .boton-accion .corto, .aviso--informe .corto { display: inline; }
+  .informe .ficha .aviso--informe { margin-bottom: 6px; padding-bottom: 6px; font-size: .72rem; }
   .uso--principal .uso__nombre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .uso--principal { padding: 10px 14px; gap: 10px; }
   .uso--principal .uso__sello { width: 36px; height: 36px; }
@@ -803,7 +818,7 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   #paso-1, #paso-2, .ojo--ficha, .veredicto__puntos, .pregunta button, .nota-confirmada button,
   .uso__ir, .usos__nota, .estados, .tramite__opciones, .tramite__no, .filtro-patentes, .iconos-rubro, .pestanas,
   .siguiente, .resumen, .uso__sello, .sub__icono, .acordeon__icono, .contador, .ruta__num, .ruta__sub, .ruta__paso::before,
-  .htmx-indicator, dialog { display: none !important; }
+  .htmx-indicator, .tostada, dialog { display: none !important; }
   .app, .hoja, .hoja__cuerpo, .paso { position: static !important; height: auto !important; max-height: none !important; overflow: visible !important;
     box-shadow: none !important; width: auto !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; background: none !important; }
   * { animation: none !important; transition: none !important; box-shadow: none !important; }
@@ -821,7 +836,8 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .impreso-cabecera__titulo { font-weight: 800; font-size: 13pt; }
   .impreso-cabecera__sub { font-size: 9.5pt; }
   .aviso--informe { display: block !important; background: none !important; border: 1px solid #000; border-radius: 0 !important; padding: 6px 8px !important; margin: 0 0 12px !important; font-size: 9pt; color: #000 !important; }
-  .aviso--informe svg { display: none; }
+  .aviso--informe svg, .aviso--informe .corto { display: none !important; }
+  .aviso--informe .largo { display: inline !important; }
 
   /* Lugar y resultado */
   .ficha { background: none !important; color: #000 !important; padding: 0 !important; margin: 0 0 10px !important; border-radius: 0 !important; overflow: visible; }

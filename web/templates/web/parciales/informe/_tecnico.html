@@ -1,4 +1,5 @@
 <div class="tecnico">
+  <p class="tecnico__lugar">{{ f.lugar.texto }}</p>
   <p class="tecnico__resultado"><span class="tecnico__etiqueta">Resultado según el Plan Regulador</span> <strong class="tecnico__estado">{{ vm.estado.titulo }}</strong></p>
   <ul class="tecnico__chips" role="list">
     {% if vm.zona_codigo %}<li class="chip chip--claro"><strong>{{ vm.zona_codigo }}</strong>{% if vm.zona_nombre %} {{ vm.zona_nombre }}{% endif %}</li>{% endif %}

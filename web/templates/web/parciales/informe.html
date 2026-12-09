@@ -8,10 +8,9 @@
   <div class="pestanas" role="tablist" aria-label="Secciones del informe">
     <button type="button" role="tab" class="pestana" id="tab-resultado" aria-controls="pan-resultado" aria-selected="true">Resultado</button>
     <button type="button" role="tab" class="pestana" id="tab-tramite" aria-controls="pan-tramite" aria-selected="false" tabindex="-1">Trámite{% for r in ck.regimenes %}{% if r.disponible %} <span class="pestana__n" data-conteo-regimen="{{ r.codigo }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>{{ r.n_documentos }}</span>{% endif %}{% endfor %}</button>
-    <button type="button" role="tab" class="pestana" id="tab-mas" aria-controls="pan-mas" aria-selected="false" tabindex="-1">Entorno y normas</button>
+    <button type="button" role="tab" class="pestana" id="tab-mas" aria-controls="pan-mas" aria-selected="false" tabindex="-1">Detalles</button>
   </div>
   <section class="panel-pestana" role="tabpanel" id="pan-resultado" aria-labelledby="tab-resultado" tabindex="0">
-    {% include "web/parciales/informe/_veredicto.html" %}
     {% include "web/parciales/informe/_frentes.html" %}
     {% if f.otros %}<h3 class="seccion__titulo">¿Qué más se puede abrir aquí?</h3>{% include "web/parciales/informe/_otros_usos.html" %}{% endif %}
     <button type="button" class="siguiente" data-ir-pestana="tab-tramite">Siguiente: documentos para Rentas <svg aria-hidden="true"><use href="#i-flecha"/></svg></button>
@@ -34,38 +33,31 @@
   {% elif diseno == "c" %}
   {# ——— C · Hoja de ruta: pasos numerados, como un trámite ——— #}
   <ol class="ruta" role="list">
-    <li class="ruta__paso ruta__paso--{{ f.principal.clase }}">
+    {% if vm.frentes_sugeridos or vm.frente_confirmado %}
+    <li class="ruta__paso">
       <details class="ruta__det" open>
-        <summary><span class="ruta__num" aria-hidden="true">1</span><span class="ruta__txt"><span class="ruta__titulo">¿Se puede abrir aquí?</span><span class="ruta__sub">El resultado para tu negocio{% if f.otros %} y otros posibles aquí{% endif %}</span></span></summary>
-        <div class="ruta__cuerpo">
-          {% include "web/parciales/informe/_veredicto.html" %}
-          {% include "web/parciales/informe/_frentes.html" %}
-          {% if f.otros %}
-          <details class="sub">
-            <summary><span class="sub__icono" aria-hidden="true"><svg><use href="#i-tienda"/></svg></span><span class="sub__titulo">Otros negocios en este lugar</span><span class="contador contador--suave">{{ f.otros|length }}</span></summary>
-            {% include "web/parciales/informe/_otros_usos.html" %}
-          </details>
-          {% endif %}
-        </div>
+        <summary><span class="ruta__num" aria-hidden="true"></span><span class="ruta__txt"><span class="ruta__titulo">Confirma el acceso de tu local</span><span class="ruta__sub">De esto depende el resultado</span></span></summary>
+        <div class="ruta__cuerpo">{% include "web/parciales/informe/_frentes.html" %}</div>
       </details>
     </li>
+    {% endif %}
     <li class="ruta__paso">
       <details class="ruta__det">
-        <summary><span class="ruta__num" aria-hidden="true">2</span><span class="ruta__txt"><span class="ruta__titulo">Reúne tus documentos</span><span class="ruta__sub">{% for r in ck.regimenes %}{% if r.disponible %}<span data-conteo-regimen="{{ r.codigo }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>{{ r.n_documentos }} documentos{% if r.si_te_aplica %} + otros según tu caso{% endif %} · {{ r.nombre|lower }}</span>{% endif %}{% endfor %}</span></span></summary>
+        <summary><span class="ruta__num" aria-hidden="true"></span><span class="ruta__txt"><span class="ruta__titulo">Reúne tus documentos</span><span class="ruta__sub">{% for r in ck.regimenes %}{% if r.disponible %}<span data-conteo-regimen="{{ r.codigo }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>{{ r.n_documentos }} documentos{% if r.si_te_aplica %} + otros según tu caso{% endif %} · {{ r.nombre|lower }}</span>{% endif %}{% endfor %}</span></span></summary>
         <div class="ruta__cuerpo">{% include "web/parciales/_checklist.html" %}</div>
       </details>
     </li>
     {% if c and c.total is not None %}
     <li class="ruta__paso">
       <details class="ruta__det">
-        <summary><span class="ruta__num" aria-hidden="true">3</span><span class="ruta__txt"><span class="ruta__titulo">Mira quién está cerca</span><span class="ruta__sub">{{ c.total }} negocios a {{ c.radio_m|floatformat:0 }} m{% if c.similares %}, {{ c.similares }} parecidos al tuyo{% endif %}</span></span></summary>
+        <summary><span class="ruta__num" aria-hidden="true"></span><span class="ruta__txt"><span class="ruta__titulo">Mira quién está cerca</span><span class="ruta__sub">{{ c.total }} negocios a {{ c.radio_m|floatformat:0 }} m{% if c.similares %}, {{ c.similares }} parecidos al tuyo{% endif %}</span></span></summary>
         <div class="ruta__cuerpo">{% include "web/parciales/informe/_comercio.html" %}</div>
       </details>
     </li>
     {% endif %}
     <li class="ruta__paso">
       <details class="ruta__det"{% if vm.abrir_detalle %} open{% endif %}>
-        <summary><span class="ruta__num" aria-hidden="true">{% if c and c.total is not None %}4{% else %}3{% endif %}</span><span class="ruta__txt"><span class="ruta__titulo">Revisa las normas del lugar</span><span class="ruta__sub">{% if vm.zona_codigo %}Zona {{ vm.zona_codigo }}{% else %}Plan Regulador{% endif %}{% if vm.advertencias %} · {{ vm.advertencias|length }} condiciones y advertencias{% endif %}</span></span></summary>
+        <summary><span class="ruta__num" aria-hidden="true"></span><span class="ruta__txt"><span class="ruta__titulo">Revisa las normas del lugar</span><span class="ruta__sub">{% if vm.zona_codigo %}Zona {{ vm.zona_codigo }}{% else %}Plan Regulador{% endif %}{% if vm.advertencias %} · {{ vm.advertencias|length }} condiciones y advertencias{% endif %}</span></span></summary>
         <div class="ruta__cuerpo">
           {% include "web/parciales/informe/_tecnico.html" %}
           <h4 class="tecnico__subtitulo">Normas de la zona</h4>
@@ -73,12 +65,18 @@
         </div>
       </details>
     </li>
+    {% if f.otros %}
+    <li class="ruta__paso">
+      <details class="ruta__det">
+        <summary><span class="ruta__num" aria-hidden="true"></span><span class="ruta__txt"><span class="ruta__titulo">¿Y si fuera otro negocio?</span><span class="ruta__sub">{{ f.otros|length }} negocios evaluados en este punto</span></span></summary>
+        <div class="ruta__cuerpo">{% include "web/parciales/informe/_otros_usos.html" %}</div>
+      </details>
+    </li>
+    {% endif %}
   </ol>
 
   {% else %}
   {# ——— A · Resumen y acordeones: lo esencial primero, el detalle a un toque ——— #}
-  <h3 class="seccion__titulo seccion__titulo--primera">¿Qué se puede abrir aquí?</h3>
-  {% include "web/parciales/informe/_veredicto.html" %}
   {% include "web/parciales/informe/_frentes.html" %}
   <section class="resumen" aria-labelledby="t-resumen">
     <h3 class="resumen__titulo" id="t-resumen">En resumen</h3>

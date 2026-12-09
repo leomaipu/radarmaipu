@@ -7,8 +7,13 @@
     <p class="impreso-cabecera__sub">{{ f.principal.nombre }} · generado el {{ inf.fecha_generacion|slice:":10" }}</p>
   </div>
 </div>
+{# La respuesta primero: aviso legal (antes del resultado), el lugar y el veredicto, todo en la ficha. #}
 <header class="ficha">
-  <p class="ojo ojo--ficha">Resultado · Paso 3 de 3</p>
+  <p class="aviso aviso--informe" role="note">
+    <svg aria-hidden="true"><use href="#i-alerta"/></svg>
+    <span class="largo"><strong>Informe orientativo.</strong> No reemplaza el Certificado de Informaciones Previas ni la resolución de la DOM o de Rentas.</span>
+    <span class="corto"><strong>Orientativo:</strong> no reemplaza los certificados ni permisos de la DOM o de Rentas.</span>
+  </p>
   <p class="ficha__direccion" data-ficha-direccion hidden><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></p>
   <h2 class="ficha__titulo" id="t-lugar">{{ f.lugar.titulo }}</h2>
   <p class="ficha__texto">{{ f.lugar.texto }}</p>
@@ -17,19 +22,14 @@
     {% for c in f.chips %}<li class="dato dato--{{ c.tono }} dato--{{ c.tipo }}">{% if c.tono == "alerta" %}<svg aria-hidden="true"><use href="#i-alerta"/></svg>{% elif c.tono == "ok" %}<svg aria-hidden="true"><use href="#i-check"/></svg>{% endif %}{{ c.texto }}</li>{% endfor %}
   </ul>
   {% endif %}
-  <span class="veredicto__puntos" aria-hidden="true"><i></i><i></i><i></i></span>
+  {% include "web/parciales/informe/_veredicto.html" %}
 </header>
-
-<p class="aviso aviso--informe" role="note">
-  <svg aria-hidden="true"><use href="#i-alerta"/></svg>
-  <span><strong>Informe orientativo.</strong> No reemplaza el Certificado de Informaciones Previas ni la resolución de la DOM o de Rentas.</span>
-</p>
 
 <div class="barra-informe" role="group" aria-label="Acciones del informe">
   <button type="button" class="boton-accion" data-imprimir><svg aria-hidden="true"><use href="#i-imprimir"/></svg>Imprimir</button>
   <button type="button" class="boton-accion" data-compartir><svg aria-hidden="true"><use href="#i-compartir"/></svg>Compartir</button>
   <span class="barra-informe__sep" aria-hidden="true"></span>
   {# En teléfono se ve la palabra corta; el nombre accesible incluye siempre el texto visible (WCAG 2.5.3). #}
-  <button type="button" class="boton-accion boton-accion--texto" data-ir="1" aria-label="Cambiar negocio"><svg aria-hidden="true"><use href="#i-giro"/></svg><span class="largo">Cambiar negocio</span><span class="corto" aria-hidden="true">Negocio</span></button>
-  <button type="button" class="boton-accion boton-accion--texto" data-ir="2" aria-label="Otro lugar"><svg aria-hidden="true"><use href="#i-pin"/></svg><span class="largo">Otro lugar</span><span class="corto" aria-hidden="true">Lugar</span></button>
+  <button type="button" class="boton-accion boton-accion--texto" data-ir="1" aria-label="Cambiar negocio (otro negocio)"><svg aria-hidden="true"><use href="#i-giro"/></svg><span class="largo">Cambiar negocio</span><span class="corto" aria-hidden="true">Otro negocio</span></button>
+  <button type="button" class="boton-accion boton-accion--texto" data-ir="2" aria-label="Otro lugar"><svg aria-hidden="true"><use href="#i-pin"/></svg><span class="largo">Otro lugar</span><span class="corto" aria-hidden="true">Otro lugar</span></button>
 </div>

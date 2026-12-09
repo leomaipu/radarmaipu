@@ -150,7 +150,7 @@ def _nombre_calle(nombre: str, clase: str | None) -> str:
 
 
 @require_GET
-@cache_control(max_age=86400)
+@cache_control(max_age=3600)
 def panel_calles(request):
     """Calles a menos de 300 m del punto, recortadas al círculo, para rotular el mapa. Una entrada por nombre."""
     from django.contrib.gis.db.models.functions import Distance
@@ -181,7 +181,12 @@ def panel_calles(request):
                 continue
             e["largo"] += parte.length
             e["partes"].append([[round(y, 6), round(x, 6)] for x, y in parte.transform(4326, clone=True).coords])
-    calles = sorted((e for e in por_nombre.values() if e["partes"]), key=lambda e: e["distancia_m"])[:14]
+    # Orden de prioridad para rotular: la calle más cercana (la del vecino), luego avenidas, calles y pasajes.
+    calles = sorted((e for e in por_nombre.values() if e["partes"]), key=lambda e: e["distancia_m"])
+    if calles:
+        rango = lambda e: (2 if e["nombre"].startswith("Pje.") else 0 if e["nombre"].startswith("Av.") else 1)  # noqa: E731
+        calles = calles[:1] + sorted(calles[1:], key=lambda e: (rango(e), e["distancia_m"]))
+    calles = calles[:14]
     for e in calles:
         e.pop("largo")
     return JsonResponse({"radio_m": RADIO_CALLES_M, "calles": calles})
