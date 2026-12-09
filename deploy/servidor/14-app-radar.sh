@@ -505,7 +505,8 @@ ESPERADO=$([[ $RADAR_SOLO_IPS == si ]] && echo 403 || echo 200)
 ok "https://${HOST}/ desde el servidor, no autorizado (${ESPERADO})" "$(c /)"
 ok "/admin/ desde IP no autorizada (403)" "$(c /admin/)"
 ok "/api/docs desde IP no autorizada (403)" "$(c /api/docs)"
-ok "Cuerpo de 2 MB (413)" "$(c /api/salud -X POST -H 'Content-Length: 2097152' --max-time 5)"
+# Cuerpo real: un Content-Length sin cuerpo es un error de protocolo en HTTP/2 y curl no recibe código (000).
+ok "Cuerpo de 2 MB (413)" "$(head -c 2097152 /dev/zero | c /api/salud -X POST --data-binary @- --max-time 10)"
 ok "App: simulador (200)" "$(d /)"
 ok "App: informe del panel (200)" "$(d '/panel/informe/?lat=-33.48&lon=-70.76&giro=bazar')"
 ok "App: manifest y service worker (200 200)" "$(d /manifest.webmanifest) $(d /sw.js)"
