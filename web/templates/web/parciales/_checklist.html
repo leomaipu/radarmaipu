@@ -17,42 +17,55 @@
   <section class="tramite__panel" data-regimen-panel="{{ r.codigo }}" aria-label="Documentos para {{ r.nombre }}"{% if r.codigo != ck.regimen_sugerido %} hidden{% endif %}>
     <h4 class="tramite__titulo">{{ r.nombre }}</h4>
     <p class="tramite__bajada">{{ r.bajada }}</p>
-    {% if r.requisitos %}
-    <div class="tramite__requisitos">
-      <p><strong>{{ r.requisitos_titulo }}</strong></p>
-      <ul role="list">{% for q in r.requisitos %}<li><svg aria-hidden="true"><use href="#i-check"/></svg><span>{{ q }}</span></li>{% endfor %}</ul>
-    </div>
+    {% if r.requisitos or r.zonificacion %}
+    <details class="sub sub--requisitos">
+      <summary><span class="sub__icono" aria-hidden="true"><svg><use href="#i-info"/></svg></span><span class="sub__titulo">¿Puedes usar esta vía?</span>{% if r.requisitos %}<span class="contador contador--suave">{{ r.requisitos|length }} requisitos</span>{% endif %}</summary>
+      {% if r.requisitos %}
+      <div class="tramite__requisitos">
+        <p><strong>{{ r.requisitos_titulo }}</strong></p>
+        <ul role="list">{% for q in r.requisitos %}<li><svg aria-hidden="true"><use href="#i-check"/></svg><span>{{ q }}</span></li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      {% if r.zonificacion %}<p class="tramite__nota"><svg aria-hidden="true"><use href="#i-info"/></svg><span>{{ r.zonificacion }}</span></p>{% endif %}
+    </details>
     {% endif %}
-    {% if r.zonificacion %}<p class="tramite__nota"><svg aria-hidden="true"><use href="#i-info"/></svg><span>{{ r.zonificacion }}</span></p>{% endif %}
     {% for x in r.avisos %}<p class="tramite__alerta"><svg aria-hidden="true"><use href="#i-alerta"/></svg><span>{{ x }}</span></p>{% endfor %}
     {% if ck.rubros %}<p class="sutil">Según tu negocio, la lista incluye lo que se exige para: {% for ru in ck.rubros %}{{ ru.nombre|lower }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
 
-    <h5 class="tramite__subtitulo">Documentos que debes llevar</h5>
-    <ol class="checklist" role="list">
-      {% for d in r.documentos %}{% include "web/parciales/_documento.html" %}{% endfor %}
-      {% for d in ck.adicionales %}{% include "web/parciales/_documento.html" %}{% endfor %}
-    </ol>
+    <details class="sub" open>
+      <summary><span class="sub__icono" aria-hidden="true"><svg><use href="#i-norma"/></svg></span><span class="sub__titulo">Documentos que debes llevar</span><span class="contador">{{ r.n_documentos }}</span></summary>
+      <ol class="checklist checklist--numerada" role="list">
+        {% for d in r.documentos %}{% include "web/parciales/_documento.html" %}{% endfor %}
+        {% for d in ck.adicionales %}{% include "web/parciales/_documento.html" %}{% endfor %}
+      </ol>
+    </details>
 
     {% if r.si_te_aplica %}
-    <h5 class="tramite__subtitulo">Solo si te aplica</h5>
-    {% for grupo in r.si_te_aplica %}
-    <div class="caso">
-      <p class="caso__titulo">{{ grupo.caso }}</p>
-      <ul class="checklist checklist--caso" role="list">{% for d in grupo.items %}{% include "web/parciales/_documento.html" %}{% endfor %}</ul>
-    </div>
-    {% endfor %}
+    <details class="sub">
+      <summary><span class="sub__icono" aria-hidden="true"><svg><use href="#i-giro"/></svg></span><span class="sub__titulo">Solo si te aplica</span><span class="contador contador--suave">{{ r.si_te_aplica|length }} casos</span></summary>
+      {% for grupo in r.si_te_aplica %}
+      <div class="caso">
+        <p class="caso__titulo">{{ grupo.caso }}</p>
+        <ul class="checklist checklist--caso" role="list">{% for d in grupo.items %}{% include "web/parciales/_documento.html" %}{% endfor %}</ul>
+      </div>
+      {% endfor %}
+    </details>
     {% endif %}
 
     {% if r.condiciones %}
-    <h5 class="tramite__subtitulo">Condiciones que debe cumplir el lugar</h5>
-    <ul class="checklist checklist--condicion" role="list">{% for d in r.condiciones %}{% include "web/parciales/_documento.html" %}{% endfor %}</ul>
+    <details class="sub">
+      <summary><span class="sub__icono" aria-hidden="true"><svg><use href="#i-r-casa"/></svg></span><span class="sub__titulo">Condiciones que debe cumplir el lugar</span><span class="contador contador--suave">{{ r.condiciones|length }}</span></summary>
+      <ul class="checklist checklist--condicion" role="list">{% for d in r.condiciones %}{% include "web/parciales/_documento.html" with marca="casa" %}{% endfor %}</ul>
+    </details>
     {% endif %}
 
     {% if r.pasos %}
-    <h5 class="tramite__subtitulo">Cómo hacer el trámite</h5>
-    <ol class="pasos-tramite">
-      {% for p in r.pasos %}<li>{{ p.texto }}{% if p.enlace %} <a href="{{ p.enlace.url }}" target="_blank" rel="noopener">{{ p.enlace.texto }}<span class="sr"> (abre en otra pestaña)</span></a>{% endif %}</li>{% endfor %}
-    </ol>
+    <details class="sub">
+      <summary><span class="sub__icono" aria-hidden="true"><svg><use href="#i-flecha"/></svg></span><span class="sub__titulo">Cómo hacer el trámite</span><span class="contador contador--suave">{{ r.pasos|length }} pasos</span></summary>
+      <ol class="pasos-tramite">
+        {% for p in r.pasos %}<li>{{ p.texto }}{% if p.enlace %} <a href="{{ p.enlace.url }}" target="_blank" rel="noopener">{{ p.enlace.texto }}<span class="sr"> (abre en otra pestaña)</span></a>{% endif %}</li>{% endfor %}
+      </ol>
+    </details>
     {% endif %}
     {% if r.aviso_legal %}<p class="sutil">{{ r.aviso_legal }}</p>{% endif %}
     <p class="sutil tramite__fuente">Fuente: {{ r.fuente }}. Lista de Rentas, versión {{ ck.version }}.</p>

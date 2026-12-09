@@ -1,0 +1,11 @@
+{# El negocio que el vecino eligió, con su resultado. #}
+{% with p=f.principal %}
+<div class="uso uso--{{ p.clase }} uso--principal veredicto">
+  <span class="uso__sello" aria-hidden="true">{% if p.clase == "ok" %}<svg><use href="#i-check"/></svg>{% elif p.clase == "cond" %}<svg><use href="#i-cond"/></svg>{% elif p.clase == "no" %}<svg><use href="#i-cerrar"/></svg>{% else %}<svg><use href="#i-info"/></svg>{% endif %}</span>
+  <div class="uso__texto">
+    <p class="uso__nombre"><span class="veredicto__giro">{{ p.nombre }}</span> <span class="uso__marca">{{ f.marca }}</span></p>
+    <h3 class="uso__estado veredicto__titulo" id="t-veredicto">{{ p.titulo }}</h3>
+    <p class="uso__linea">{{ p.linea }}</p>
+  </div>
+</div>
+{% endwith %}

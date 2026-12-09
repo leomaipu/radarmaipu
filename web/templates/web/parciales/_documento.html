@@ -1,9 +1,11 @@
+{# Un documento o condición. La marca es un número, un punto o una casa: nada que parezca una casilla para marcar. #}
 <li class="documento">
-  <span class="documento__marca" aria-hidden="true"></span>
+  <span class="documento__marca" aria-hidden="true">{% if marca == "casa" %}<svg><use href="#i-r-casa"/></svg>{% endif %}</span>
   <div class="documento__texto">
-    <strong>{{ d.documento }}</strong>
+    <strong class="documento__nombre">{{ d.documento }}</strong>
     {% if d.detalle %}<span class="documento__detalle">{{ d.detalle }}</span>{% endif %}
     {% if d.donde %}<span class="documento__donde"><svg aria-hidden="true"><use href="#i-pin"/></svg>{{ d.donde }}</span>{% endif %}
+    {% if d.enlace %}<a class="documento__enlace" href="{{ d.enlace.url }}" target="_blank" rel="noopener">{{ d.enlace.texto }}<svg aria-hidden="true"><use href="#i-externo"/></svg><span class="sr"> (abre en otra pestaña)</span></a>{% endif %}
     {% if d.fuente %}<span class="documento__fuente">{{ d.fuente }}</span>{% endif %}
   </div>
 </li>

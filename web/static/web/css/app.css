@@ -112,7 +112,7 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 }
 .control:hover { transform: translateY(-1px); }
 .app:has(.hoja[data-altura="alta"]) .controles-mapa { visibility: hidden; }
-.control[aria-pressed="true"] { background: var(--azul); color: #fff; }
+.control[aria-pressed="true"], .control--activo { background: var(--azul); color: #fff; }
 .control.ocupado svg { animation: girar 1s linear infinite; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
@@ -127,18 +127,18 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .leyenda__lista { overflow: auto; font-size: .8rem; padding-right: 4px; }
 .leyenda__grupo { margin: 8px 0 2px; font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-3); }
 .leyenda__item { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
-.leyenda__item img { width: 18px; height: 18px; border-radius: 4px; }
-.leyenda__fuente { margin: 8px 0 0; font-size: .7rem; color: var(--tinta-3); }
+.leyenda__item img { width: 28px; height: 14px; border-radius: 999px; object-fit: cover; flex: none; }
+.leyenda__fuente { margin: 8px 0 0; font-size: .76rem; color: var(--tinta-3); }
 
 /* ——— Hoja inferior (teléfono) ——— */
 .hoja {
   position: absolute; z-index: 700; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column;
-  height: var(--alto-hoja, 56dvh); max-height: calc(100dvh - 76px - var(--seguro-arriba));
+  height: var(--alto-hoja, 66dvh); max-height: calc(100dvh - 76px - var(--seguro-arriba));
   background: #fff; border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: 0 -10px 40px rgb(16 23 74 / .16);
   transition: height var(--t-media); will-change: height;
 }
 .hoja[data-altura="baja"] { --alto-hoja: 168px; }
-.hoja[data-altura="media"] { --alto-hoja: 56dvh; }
+.hoja[data-altura="media"] { --alto-hoja: 66dvh; }
 .hoja[data-altura="alta"] { --alto-hoja: calc(100dvh - 84px - var(--seguro-arriba)); }
 .hoja.arrastrando { transition: none; }
 .hoja__asa { flex: none; height: 26px; border: 0; background: transparent; display: grid; place-items: center; cursor: grab; touch-action: none; }
@@ -294,7 +294,7 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .ojo--ficha { color: rgb(255 255 255 / .8); margin-top: 0; padding-right: 48px; }
 .ficha__direccion { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: .9rem; color: rgb(255 255 255 / .86); }
 .ficha__direccion svg { width: 1rem; height: 1rem; }
-.ficha__titulo { font-weight: 800; font-size: clamp(1.45rem, 6vw, 1.85rem); letter-spacing: -.015em; text-wrap: balance; margin-bottom: 8px; }
+.ficha__titulo { font-weight: 800; font-size: clamp(1.2rem, 5vw, 1.5rem); letter-spacing: -.015em; text-wrap: balance; margin-bottom: 8px; }
 .ficha__texto { margin: 0 0 12px; font-size: .98rem; line-height: 1.45; color: rgb(255 255 255 / .92); max-width: 60ch; }
 .ficha__datos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .dato {
@@ -385,12 +385,12 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 
 .acordeon { border-top: 1px solid var(--linea); }
 .acordeon:last-of-type { border-bottom: 1px solid var(--linea); }
-.acordeon summary {
+.acordeon > summary {
   list-style: none; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 2px; cursor: pointer; font-weight: 700;
 }
-.acordeon summary::-webkit-details-marker { display: none; }
-.acordeon summary::after { content: ""; margin-left: auto; width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-3px); transition: transform var(--t-rapida); }
-.acordeon[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+.acordeon > summary::-webkit-details-marker { display: none; }
+.acordeon > summary::after { content: ""; margin-left: auto; width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-3px); transition: transform var(--t-rapida); }
+.acordeon[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
 .acordeon > :not(summary) { animation: entrar var(--t-media) both; }
 .acordeon > *:last-child { margin-bottom: 16px; }
 .acordeon__icono { width: 36px; height: 36px; border-radius: var(--r-s); display: grid; place-items: center; background: var(--fondo-2); }
@@ -457,19 +457,138 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .tramite .checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .documento { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-bottom: 1px solid var(--linea); margin: 0; }
 .documento:last-child { border-bottom: 0; }
-.documento__marca { width: 20px; height: 20px; flex: none; margin-top: 2px; border: 2px solid var(--borde-campo); border-radius: 5px; }
-.checklist--condicion .documento__marca { border-radius: 50%; border-color: var(--turquesa); background: var(--turquesa-suave); }
+/* Marcas de la lista: no son casillas (en las pruebas con vecinos, una casilla vacía invitaba a hacer clic). */
+.checklist--numerada { counter-reset: doc; }
+.documento__marca { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-top: -1px; border-radius: 50%; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.checklist--numerada .documento { counter-increment: doc; }
+.checklist--numerada .documento__marca { background: var(--azul); color: #fff; }
+.checklist--numerada .documento__marca::before { content: counter(doc); }
+.checklist--caso .documento__marca { width: 26px; height: 22px; }
+.checklist--caso .documento__marca::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--violeta); }
+.checklist--condicion .documento__marca { background: var(--turquesa-suave); color: var(--azul); }
+.documento__marca svg { width: 15px; height: 15px; }
 .documento__texto { display: grid; gap: 2px; min-width: 0; font-size: .92rem; line-height: 1.4; }
 .documento__detalle { color: var(--tinta-2); font-size: .86rem; }
 .documento__donde { display: flex; gap: 4px; align-items: center; font-size: .8rem; color: var(--tinta-2); }
 .documento__donde svg { width: 14px; height: 14px; flex: none; }
-.documento__fuente { font-size: .72rem; color: var(--tinta-3); }
+.documento__fuente { font-size: .76rem; color: var(--tinta-3); }
+.documento__enlace { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 2px 0; padding: 4px 12px; border-radius: 999px; background: var(--turquesa-suave); color: var(--azul); font-size: .82rem; font-weight: 500; text-decoration: none; }
+.documento__enlace:hover { background: #c9f0f0; }
+.documento__enlace:focus-visible { box-shadow: var(--foco); outline: none; }
+.documento__enlace svg { width: 14px; height: 14px; }
 .caso { padding: 4px 12px; border-left: 3px solid var(--violeta); border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--fondo-2); }
 .caso__titulo { margin: 6px 0 0; font-weight: 700; font-size: .88rem; }
 .caso .documento { border-bottom-color: rgb(16 23 74 / .08); }
 .pasos-tramite { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: .92rem; line-height: 1.45; }
 .pasos-tramite a { display: inline-flex; align-items: center; min-height: 44px; color: var(--azul); font-weight: 500; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--turquesa); }
 .tramite__fuente { font-size: .75rem; }
+
+/* ——— Barra de acciones del informe (arriba, bajo el aviso) ——— */
+.barra-informe { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 18px; }
+.boton-accion { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 6px 12px 6px 9px; white-space: nowrap; border: 1.5px solid var(--linea); border-radius: 999px; background: #fff; color: var(--azul); font-size: .84rem; font-weight: 500; cursor: pointer; transition: background var(--t-rapida), border-color var(--t-rapida); }
+.boton-accion svg { width: 18px; height: 18px; }
+.boton-accion:hover { background: var(--fondo-2); border-color: var(--borde-campo); }
+.boton-accion:focus-visible { box-shadow: var(--foco); outline: none; }
+.boton-accion--texto { border-color: transparent; background: var(--fondo-2); }
+.barra-informe__sep { display: none; }
+.boton-accion .corto, .aviso--informe .corto { display: none; }
+.tecnico__lugar { display: none; margin: 0 0 10px; }  /* solo en teléfono, donde la ficha no lo muestra */
+.uso__texto h3 { margin: 0; }
+/* Teléfono: una sola fila de cuatro botones (ícono arriba) para que el resultado se vea sin desplazarse. */
+@media (max-width: 639px) {
+  .barra-informe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
+  .boton-accion { flex-direction: column; gap: 1px; min-height: 48px; padding: 4px 2px; border-radius: var(--r-m); font-size: .74rem; line-height: 1.1; white-space: normal; text-align: center; }
+  .boton-accion svg { width: 16px; height: 16px; }
+  .boton-accion .largo, .aviso--informe .largo { display: none; }
+  .boton-accion .corto, .aviso--informe .corto { display: inline; }
+  /* La respuesta primero: la descripción del barrio pasa al detalle técnico. */
+  .ficha__texto, .veredicto__puntos { display: none; }
+  .tecnico__lugar { display: block; }
+  .ficha__datos { margin-top: 8px; }
+  .seccion__titulo--primera { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .app[data-paso="3"] .pasos { display: none; }
+  .informe .ficha .aviso--informe { font-size: .74rem; padding-bottom: 8px; margin-bottom: 8px; }
+  .informe .ficha .uso--principal { margin-top: 10px; padding: 12px 14px; gap: 12px; }
+  .uso--principal .uso__sello { width: 36px; height: 36px; }
+  .uso__estado { font-size: 1.2rem; }
+  .ficha { padding: 14px 16px; margin-bottom: 10px; }
+  .ficha__texto { font-size: .88rem; margin-bottom: 10px; }
+  .ficha__titulo { margin-bottom: 4px; }
+}
+/* Aviso legal: primera línea de la ficha, antes del resultado. */
+.ficha .aviso--informe { margin: 0 0 12px; padding: 0 0 10px; border-radius: 0; background: none; color: rgb(255 255 255 / .86); border-bottom: 1px solid rgb(255 255 255 / .16); font-size: .78rem; }
+.ficha .aviso--informe svg { color: var(--amarillo); width: 16px; height: 16px; }
+/* El veredicto, dentro de la ficha: una tarjeta clara con el color del resultado. */
+.ficha .uso--principal { margin: 14px 0 0; border-radius: var(--r-l); color: var(--azul); }
+
+.seccion__titulo { font-size: 1.05rem; font-weight: 700; margin: 22px 0 10px; }
+.seccion__titulo--primera { margin-top: 0; }
+.usos__lista--otros { margin-top: 4px; }
+.similares__titulo { margin: 14px 0 4px; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
+.solo-impresion, .impreso-cabecera { display: none; }
+
+/* ——— Desplegables dentro de una sección (documentos, casos, condiciones, pasos) ——— */
+.sub { border-radius: var(--r-m); background: var(--fondo-2); }
+.sub + .sub { margin-top: 0; }
+.sub > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; cursor: pointer; font-weight: 700; font-size: .95rem; border-radius: var(--r-m); }
+.sub > summary::-webkit-details-marker { display: none; }
+.sub > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 2px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform var(--t-rapida); }
+.sub[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+.sub > summary:hover { background: var(--velo); }
+.sub > summary:focus-visible { box-shadow: var(--foco); outline: none; }
+.sub__icono { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-s); background: #fff; flex: none; }
+.sub__icono svg { width: 17px; height: 17px; }
+.sub__titulo { flex: 1; min-width: 0; }
+.sub > :not(summary) { margin: 0 12px; }
+.sub > :last-child:not(summary) { padding-bottom: 12px; }
+.sub .documento { border-bottom-color: rgb(16 23 74 / .08); }
+.sub .caso { background: #fff; margin-bottom: 8px; }
+.sub--requisitos .tramite__requisitos, .sub--requisitos .tramite__nota { margin-bottom: 8px; }
+.sub--requisitos > :last-child:not(summary) { margin-bottom: 12px; padding-bottom: 12px; }
+.contador--suave { width: auto; background: #fff; color: var(--azul); border: 1px solid var(--linea); font-weight: 500; }
+
+.barra-informe + * { margin-top: 0; }
+
+/* ——— Hoja de ruta: los pasos del trámite ——— */
+.ruta { list-style: none; margin: 0; padding: 0; position: relative; counter-reset: paso; }
+.ruta__paso { counter-increment: paso; }
+.ruta__num::before { content: counter(paso); }
+.ruta__paso { position: relative; padding-left: 50px; padding-bottom: 6px; }
+.ruta__paso::before { content: ""; position: absolute; left: 17px; top: 44px; bottom: -6px; width: 2px; background: repeating-linear-gradient(to bottom, var(--linea) 0 6px, transparent 6px 10px); }
+.ruta__paso:last-child::before { display: none; }
+.ruta__det > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; cursor: pointer; }
+.ruta__det > summary::-webkit-details-marker { display: none; }
+.ruta__det > summary::after { content: ""; flex: none; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-3px); transition: transform var(--t-rapida); }
+.ruta__det[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.ruta__det > summary:focus-visible { box-shadow: var(--foco); outline: none; border-radius: var(--r-m); }
+.ruta__num { position: absolute; left: 0; top: 14px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff; border: 2px solid var(--azul); color: var(--azul); font-weight: 800; font-variant-numeric: tabular-nums; }
+.ruta__det[open] .ruta__num { background: var(--azul); color: #fff; }
+.ruta__paso--ok .ruta__num { border-color: var(--turquesa); }
+.ruta__paso--cond .ruta__num { border-color: var(--amarillo); }
+.ruta__paso--no .ruta__num { border-color: var(--magenta); }
+.ruta__txt { display: grid; gap: 2px; min-width: 0; }
+.ruta__titulo { font-weight: 800; font-size: 1.08rem; letter-spacing: -.01em; }
+.ruta__sub { font-size: .86rem; color: var(--tinta-2); }
+.ruta__sub [hidden] { display: none; }
+.ruta__det[open] .ruta__sub { display: none; }
+.ruta__det[open] > summary { min-height: 52px; }
+.ruta__cuerpo { padding: 2px 0 18px; display: grid; gap: 12px; }
+.ruta__cuerpo > .uso--principal { margin-bottom: 0; }
+.ruta__cuerpo .pregunta { margin-bottom: 0; }
+
+/* ——— Calles cercanas (300 m) ——— */
+.radio-calles { fill: var(--turquesa); fill-opacity: .05; stroke: var(--turquesa); stroke-width: 1.5; stroke-dasharray: 4 6; stroke-opacity: .8; }
+.linea-calle { stroke: var(--violeta); stroke-width: 5; stroke-opacity: .16; stroke-linecap: round; fill: none; }
+.leaflet-tooltip.rotulo-calle { padding: 0; border: 0; background: none; box-shadow: none; white-space: nowrap; }
+.leaflet-tooltip.rotulo-calle::before { display: none; }
+.rotulo-calle__texto { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgb(255 255 255 / .94); color: var(--azul); font: 600 11.5px/1.3 "Rubik", system-ui, sans-serif; letter-spacing: .01em; box-shadow: 0 1px 2px rgb(16 23 74 / .2), 0 0 0 1px rgb(16 23 74 / .08); }
+
+/* ——— Leyenda del Plan Regulador ——— */
+.leyenda__opacidad span { display: inline-flex; gap: 6px; white-space: nowrap; }
+.leyenda__opacidad output { font-variant-numeric: tabular-nums; font-weight: 700; }
+.leyenda__pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
+.leyenda__pie .leyenda__fuente { margin: 0; }
+.leyenda__quitar { font-size: .8rem; }
 
 /* Diálogos */
 .dialogo {
@@ -584,9 +703,11 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 
 /* ——— Escritorio: panel flotante a la izquierda ——— */
 @media (min-width: 1024px) {
-  .barra { left: 20px; right: auto; top: 20px; width: 440px; }
+  /* El panel crece con la pantalla: 480 px en 1024, ~40 % del ancho en adelante, hasta 720 px. */
+  :root { --ancho-panel: clamp(480px, 40vw, 720px); }
+  .barra { left: 20px; right: auto; top: 20px; width: var(--ancho-panel); }
   .hoja, .hoja[data-altura] {
-    top: 92px; left: 20px; right: auto; bottom: 20px; width: 440px; height: auto; max-height: none; border-radius: var(--r-xl);
+    top: 92px; left: 20px; right: auto; bottom: 20px; width: var(--ancho-panel); height: auto; max-height: none; border-radius: var(--r-xl);
     box-shadow: var(--sombra-2);
   }
   .hoja__asa { display: none; }
@@ -594,14 +715,15 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .controles-mapa { top: 20px; right: 20px; }
   .leyenda { top: 136px; right: 20px; max-height: calc(100dvh - 160px); }
   .leaflet-control-zoom { display: block; }
-  .leaflet-left { left: 470px; }
+  .leaflet-left { left: calc(var(--ancho-panel) + 30px); }
   .titulo { font-size: 2.5rem; }
   .como--panel { display: grid; }
   .paso.con-punto .bajada { display: block; }
 }
 @media (min-width: 1440px) {
-  .barra, .hoja, .hoja[data-altura] { width: 480px; }
-  .leaflet-left { left: 510px; }
+  .hoja__cuerpo { padding-left: 36px; padding-right: 36px; }
+  .pasos { padding-left: 36px; padding-right: 36px; }
+  .acciones--fijas, .chips { margin-left: -36px; margin-right: -36px; padding-left: 36px; padding-right: 36px; }
 }
 
 /* ——— Teléfono en horizontal y zoom alto: panel lateral, como en escritorio ——— */
@@ -628,8 +750,18 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .ficha__titulo { font-size: 1.1rem; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dato { min-height: 26px; font-size: .72rem; padding: 2px 10px; }
   .dato--via { display: none; }  /* la condición de vía ya la dice la fila del resultado */
-  .usos__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .uso--principal .uso__nombre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .usos__titulo, .seccion__titulo--primera { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* Sin la barra de pasos en el resultado (la barra de acciones la reemplaza) y acciones con texto corto. */
+  .app[data-paso="3"] .pasos { display: none; }
+  .barra-informe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+  .boton-accion { flex-direction: column; gap: 0; min-height: 44px; padding: 2px; border-radius: var(--r-m); font-size: .72rem; line-height: 1.05; white-space: normal; text-align: center; }
+  .boton-accion svg { width: 15px; height: 15px; }
+  .boton-accion .largo, .aviso--informe .largo { display: none; }
+  .boton-accion .corto, .aviso--informe .corto { display: inline; }
+  .informe .ficha .aviso--informe { margin-bottom: 6px; padding-bottom: 6px; font-size: .72rem; }
+  .uso--principal .uso__nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .informe .ficha .uso--principal { margin-top: 6px; padding: 8px 12px; }
+  .ficha .aviso--informe .corto { line-height: 1.3; }
   .uso--principal { padding: 10px 14px; gap: 10px; }
   .uso--principal .uso__sello { width: 36px; height: 36px; }
   .uso__marca { display: none; }
@@ -643,15 +775,91 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .marcador-radar__onda { display: none; }
 }
 
-/* Impresión: solo el informe */
+/* Impresión: el informe como documento (texto negro, sin fondos ni botones), no como la página web. */
 @media print {
-  .barra, .mapa, .controles-mapa, .leyenda, .pasos, .hoja__asa, .acciones, .pregunta button, #paso-1, #paso-2 { display: none !important; }
-  .app, .hoja, .hoja__cuerpo { position: static !important; height: auto !important; overflow: visible !important; box-shadow: none !important; width: auto !important; }
-  details { display: block; }
-  details > * { display: block !important; }
-  .ficha, .uso__sello, .uso--principal, .estados__punto, .dato { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .uso__ir, .usos__nota { display: none !important; }
-  .tramite__opciones, .tramite__no { display: none !important; }
-  .filtro-patentes, .iconos-rubro { display: none !important; }
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  html, body { background: #fff !important; color: #000; font-size: 10.5pt; line-height: 1.45; }
+  .barra, .mapa, .controles-mapa, .leyenda, .pasos, .hoja__asa, .acciones, .barra-informe, .saltar,
+  #paso-1, #paso-2, .ojo--ficha, .veredicto__puntos, .pregunta button, .nota-confirmada button,
+  .uso__ir, .usos__nota, .estados, .tramite__opciones, .tramite__no, .filtro-patentes, .iconos-rubro,
+  .uso__sello, .sub__icono, .acordeon__icono, .contador, .ruta__num, .ruta__sub, .ruta__paso::before,
+  .htmx-indicator, .tostada, dialog { display: none !important; }
+  .app, .hoja, .hoja__cuerpo, .paso { position: static !important; height: auto !important; max-height: none !important; overflow: visible !important;
+    box-shadow: none !important; width: auto !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; background: none !important; }
+  * { animation: none !important; transition: none !important; box-shadow: none !important; }
+  .solo-impresion { display: inline !important; }
+  p.solo-impresion, h3.solo-impresion { display: block !important; }
   .tramite__panel[hidden] { display: none !important; }
+  details > summary { list-style: none; }
+  details > summary::after, details > summary::-webkit-details-marker { display: none !important; content: none !important; }
+  details > * { display: block; }
+
+  /* Encabezado del documento */
+  .impreso-cabecera { display: flex !important; align-items: center; gap: 14px; padding-bottom: 8px; margin-bottom: 14px; border-bottom: 2px solid #000; }
+  .impreso-cabecera img { height: 34px; width: auto; }
+  .impreso-cabecera p { margin: 0; }
+  .impreso-cabecera__titulo { font-weight: 800; font-size: 13pt; }
+  .impreso-cabecera__sub { font-size: 9.5pt; }
+  .aviso--informe { display: block !important; background: none !important; border: 1px solid #000; border-radius: 0 !important; padding: 6px 8px !important; margin: 0 0 12px !important; font-size: 9pt; color: #000 !important; }
+  .aviso--informe svg, .aviso--informe .corto { display: none !important; }
+  .aviso--informe .largo { display: inline !important; }
+
+  /* Lugar y resultado */
+  .ficha { background: none !important; color: #000 !important; padding: 0 !important; margin: 0 0 10px !important; border-radius: 0 !important; overflow: visible; }
+  .ficha__direccion, .ficha__texto { color: #000 !important; }
+  .ficha__direccion[hidden] { display: none !important; }
+  .ficha__titulo { font-size: 16pt; margin: 0 0 4px; }
+  .ficha__datos { gap: 4px 10px; }
+  .dato { background: none !important; color: #000 !important; padding: 0 !important; min-height: 0; font-size: 9.5pt; }
+  .dato + .dato::before { content: "·"; margin-right: 6px; }
+  .tecnico__lugar { display: none !important; }
+  .uso--principal { display: block !important; padding: 8px 10px !important; margin: 8px 0 12px !important; border: 1.5px solid #000; border-radius: 6px !important; background: none !important; }
+  .uso__marca { background: none !important; color: #000 !important; border: 1px solid #000; }
+  .uso__estado { font-size: 13pt; }
+  .uso__linea, .uso--principal .uso__linea { color: #000 !important; }
+  .usos__lista { box-shadow: none; border-radius: 0; }
+  .uso__boton { display: block !important; padding: 3px 0 !important; min-height: 0 !important; }
+  .uso + .uso { border-top: 0; }
+  .uso__boton .uso__nombre { display: inline; font-weight: 700; }
+  .uso__boton .uso__linea { display: inline; color: #000; }
+  .uso__boton .uso__linea::before { content: " — "; }
+  .pregunta { border: 1px dashed #000 !important; background: none !important; padding: 8px !important; }
+  .pregunta__icono { display: none !important; }
+
+  /* Secciones */
+  .acordeon, .ruta__paso { border: 0 !important; padding: 0 !important; margin: 0 0 6px !important; break-inside: auto; }
+  .acordeon > summary, .ruta__det > summary { display: block !important; min-height: 0 !important; padding: 10px 0 4px !important; margin-top: 6px; border-bottom: 1.5px solid #000; font-size: 12pt; font-weight: 800; break-after: avoid; }
+  .ruta__titulo { font-size: 12pt; }
+  .seccion__titulo { font-size: 12pt; font-weight: 800; border-bottom: 1.5px solid #000; padding-bottom: 4px; margin: 14px 0 6px; }
+  .sub { background: none !important; border-radius: 0; }
+  .sub > summary { display: block !important; min-height: 0 !important; padding: 8px 0 2px !important; font-size: 10.5pt; text-transform: uppercase; letter-spacing: .04em; }
+  .sub > :not(summary) { margin: 0 !important; }
+  .tramite__titulo { font-size: 12pt; }
+  .tramite__requisitos, .tramite__nota, .tramite__alerta, .codigos-sii, .advertencia, .caso, .cifra, .escalas__item, .chip { background: none !important; color: #000 !important; border-radius: 0 !important; }
+  .tramite__requisitos, .tramite__nota, .tramite__alerta { border-left: 2px solid #000; padding: 4px 10px !important; }
+  .caso { border-left: 1px solid #999 !important; padding: 2px 10px !important; margin: 4px 0 !important; }
+  /* Las grillas se cortan mal entre páginas: en papel todo es bloque. */
+  .tramite, .tramite__panel, .checklist, .tramite .checklist, .ruta__cuerpo, .advertencias, .usos__lista { display: block !important; }
+  .advertencia { padding: 4px 0 !important; }
+  .advertencia__icono { display: none !important; }
+  .cifras { display: flex !important; gap: 24px; }
+  .cifra { padding: 0 !important; }
+  .cifra__valor { font-size: 16pt; }
+  .cifra__texto { display: inline !important; margin-left: 6px; color: #000 !important; }
+  .similar { padding: 2px 0 !important; }
+  .similar__dir, .documento__detalle, .documento__donde, .documento__fuente, .sutil, .tecnico__etiqueta, .escalas__estado { color: #333 !important; }
+
+  /* Documentos: en papel sí sirve una casilla para ir marcando lo que ya tienes. */
+  .documento { padding: 5px 0 !important; border-bottom: 1px solid #ccc !important; break-inside: avoid; }
+  .documento__marca { width: 14px !important; height: 14px !important; margin-top: 2px !important; border: 1.5px solid #000 !important; border-radius: 2px !important; background: none !important; color: transparent !important; }
+  .documento__marca::before, .documento__marca svg { display: none !important; }
+  .documento__enlace { display: inline !important; padding: 0 !important; min-height: 0; background: none !important; color: #000 !important; font-size: 9pt; }
+  .documento__enlace svg { display: none; }
+  .documento__enlace::after, .pasos-tramite a::after { content: " — " attr(href); font-weight: 400; word-break: break-all; }
+  .pasos-tramite a { min-height: 0 !important; color: #000 !important; }
+  a { color: #000 !important; }
+
+  .fecha { margin-top: 14px; font-size: 9pt; }
+  .impreso-pie { margin-top: 6px; padding-top: 6px; border-top: 1px solid #000; font-size: 8.5pt; }
 }
+

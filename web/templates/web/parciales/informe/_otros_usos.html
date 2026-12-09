@@ -1,0 +1,24 @@
+{# Otros negocios evaluados en el mismo punto. #}
+{% if f.otros %}
+<ul class="usos__lista usos__lista--otros" role="list">
+  {% for o in f.otros %}
+  <li class="uso uso--{{ o.clase }}">
+    <button type="button" class="uso__boton" data-cambiar-giro="{{ o.codigo }}">
+      <span class="uso__sello" aria-hidden="true">{% if o.clase == "ok" %}<svg><use href="#i-check"/></svg>{% elif o.clase == "cond" %}<svg><use href="#i-cond"/></svg>{% elif o.clase == "no" %}<svg><use href="#i-cerrar"/></svg>{% else %}<svg><use href="#i-info"/></svg>{% endif %}</span>
+      <span class="uso__texto">
+        <span class="uso__nombre">{{ o.nombre }}</span>
+        {% if o.sr %}<span class="sr">{{ o.sr }} </span>{% endif %}
+        <span class="uso__linea">{{ o.linea }}</span>
+      </span>
+      <svg class="uso__ir" aria-hidden="true"><use href="#i-flecha"/></svg>
+    </button>
+  </li>
+  {% endfor %}
+</ul>
+{% if f.leyenda|length > 1 %}
+<ul class="estados" role="list" aria-label="Qué significa cada color">
+  {% for e in f.leyenda %}<li class="estados__item estados__item--{{ e.clase }}"><span class="estados__punto" aria-hidden="true">{% if e.clase == "ok" %}<svg><use href="#i-check"/></svg>{% elif e.clase == "cond" %}<svg><use href="#i-cond"/></svg>{% elif e.clase == "no" %}<svg><use href="#i-cerrar"/></svg>{% else %}<svg><use href="#i-info"/></svg>{% endif %}</span>{{ e.texto }}</li>{% endfor %}
+</ul>
+{% endif %}
+<p class="sutil usos__nota">{{ f.nota_otros }}</p>
+{% endif %}

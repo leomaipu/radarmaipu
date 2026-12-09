@@ -1,0 +1,9 @@
+{% if vm.alturas %}
+<table class="tabla">
+  <caption>Altura máxima de edificación{% if vm.mod4 == "aplicada" %} (incluye Modificación N°4){% endif %}</caption>
+  <tbody>{% for a in vm.alturas %}<tr><th scope="row">{{ a.condicion }}</th><td>{{ a.valor }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="sutil">Sin normas de edificación para este punto.</p>{% endif %}
+<ul class="fuentes" role="list">
+  {% for fu in inf.fuentes %}<li>{{ fu.titulo }}{% if fu.pagina %}, p. {{ fu.pagina }}{% endif %}{% if fu.decreto %} · D.A. {{ fu.decreto }}{% endif %}{% if fu.publicacion_do %} · D.O. {{ fu.publicacion_do }}{% endif %}</li>{% endfor %}
+</ul>

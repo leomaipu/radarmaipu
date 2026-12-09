@@ -162,6 +162,7 @@ def test_horizontal_aviso_y_resultado_sin_desplazar(navegador, ancho, alto):
 def test_ficha_cambia_de_giro_en_el_mismo_punto(pagina):
     pagina.goto(BASE + ZH5_TALLER)
     esperar_informe(pagina)
+    pagina.click("#ruta-otros > summary")  # el último paso de la hoja de ruta
     destino = pagina.get_attribute("#informe [data-cambiar-giro] >> nth=0", "data-cambiar-giro")
     pagina.click("#informe [data-cambiar-giro] >> nth=0")
     pagina.wait_for_function("(g) => location.search.includes('giro=' + g)", arg=destino)
@@ -190,6 +191,7 @@ def test_filtro_de_tipo_de_patente(pagina):
     filtros = pagina.locator("[data-filtro-patentes] [data-categoria]")
     if filtros.count() == 0:
         pytest.skip("Sin patentes cerca de este punto")
+    pagina.click("#ruta-comercio > summary")  # paso «Mira quién está cerca»
     pagina.evaluate("document.querySelector('.hoja').dataset.altura = 'baja'")
     pagina.evaluate("window.dispatchEvent(new Event('resize'))")
     b = pagina.locator("[data-filtro-patentes] [data-categoria='comercial']")
@@ -211,3 +213,36 @@ def test_marcas_del_informe_no_estorban_al_elegir_otro_lugar(pagina):
     pagina.wait_for_selector("#paso-2:not([hidden])")
     assert pagina.locator("#mapa .marca-toque, #mapa .cluster-radar").count() == 0
     pagina.click(".paso-dot[data-ir='3']") if pagina.is_enabled(".paso-dot[data-ir='3']") else None
+
+
+def test_cerrar_la_leyenda_no_quita_las_zonas(navegador):
+    """La X cierra solo la leyenda: las zonas siguen en el mapa con la opacidad elegida."""
+    ctx = navegador.new_context(viewport={"width": 1440, "height": 900})
+    pg = ctx.new_page()
+    pg.goto(BASE + ZH5_TALLER)
+    esperar_informe(pg)
+    pg.click("#btn-capas")
+    pg.fill("#opacidad-prc", "80")
+    pg.dispatch_event("#opacidad-prc", "input")
+    assert pg.inner_text("#opacidad-valor") == "80 %"
+    pg.click("[data-cerrar-leyenda]")
+    assert pg.is_hidden("#leyenda") and "control--activo" in pg.get_attribute("#btn-capas", "class")
+    pg.click("#btn-capas")
+    assert pg.is_visible("#leyenda") and pg.input_value("#opacidad-prc") == "80"
+    pg.click("[data-quitar-zonas]")
+    assert pg.is_hidden("#leyenda") and "control--activo" not in pg.get_attribute("#btn-capas", "class")
+    ctx.close()
+
+
+def test_nombres_de_calles_cercanas(navegador):
+    ctx = navegador.new_context(viewport={"width": 1440, "height": 900})
+    pg = ctx.new_page()
+    pg.goto(BASE + ZH5_TALLER)
+    esperar_informe(pg)
+    pg.wait_for_selector(".rotulo-calle__texto", state="attached", timeout=15000)
+    pg.wait_for_timeout(1500)
+    visibles = pg.evaluate("[...document.querySelectorAll('.rotulo-calle')].filter(e => e.style.visibility !== 'hidden').length")
+    assert visibles >= 3
+    # La calle más cercana (la primera) siempre encuentra un lugar libre.
+    assert pg.evaluate("document.querySelector('.rotulo-calle').style.visibility") != "hidden"
+    ctx.close()

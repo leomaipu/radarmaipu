@@ -21,7 +21,7 @@
     <button class="control" type="button" id="btn-ubicacion" aria-label="Usar mi ubicación">
       <svg aria-hidden="true"><use href="#i-gps"/></svg>
     </button>
-    <button class="control" type="button" id="btn-capas" aria-pressed="false" aria-controls="leyenda" aria-label="Mostrar zonas del Plan Regulador">
+    <button class="control" type="button" id="btn-capas" aria-expanded="false" aria-controls="leyenda" aria-label="Zonas del Plan Regulador">
       <svg aria-hidden="true"><use href="#i-capas"/></svg>
     </button>
   </div>
@@ -29,13 +29,16 @@
   <aside class="leyenda" id="leyenda" hidden aria-label="Zonas del Plan Regulador">
     <div class="leyenda__cabeza">
       <strong>Zonas del Plan Regulador</strong>
-      <button class="boton-icono boton-icono--chico" type="button" data-cerrar-leyenda aria-label="Ocultar zonas">
+      <button class="boton-icono boton-icono--chico" type="button" data-cerrar-leyenda aria-label="Cerrar la leyenda (las zonas siguen en el mapa)">
         <svg aria-hidden="true"><use href="#i-cerrar"/></svg>
       </button>
     </div>
-    <label class="leyenda__opacidad">Transparencia <input type="range" id="opacidad-prc" min="20" max="90" value="55"></label>
+    <label class="leyenda__opacidad"><span>Opacidad <output id="opacidad-valor" for="opacidad-prc">55 %</output></span><input type="range" id="opacidad-prc" min="20" max="90" step="5" value="55"></label>
     <div class="leyenda__lista" id="leyenda-lista"><p class="sutil">Cargando simbología oficial…</p></div>
-    <p class="leyenda__fuente">Fuente: GIS Municipalidad de Maipú (PRC vigente)</p>
+    <div class="leyenda__pie">
+      <p class="leyenda__fuente">Fuente: GIS Municipalidad de Maipú (PRC vigente)</p>
+      <button class="enlace leyenda__quitar" type="button" data-quitar-zonas>Quitar zonas del mapa</button>
+    </div>
   </aside>
 
   <section class="hoja" id="panel" aria-label="Simulador de negocio" data-altura="media">

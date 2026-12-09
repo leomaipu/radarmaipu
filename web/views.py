@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import OrderedDict
 
 import httpx
@@ -53,7 +54,7 @@ def inicio(request):
             "prc": settings.RADAR["PRC_MAPSERVER"], "centro": settings.RADAR["CENTRO"],
             "radio": settings.RADAR["RADIO_COMERCIO_M"],
             "urls": {"informe": reverse("web:panel_informe"), "leyenda": reverse("web:leyenda"),
-                     "direccion": "/api/direccion"},
+                     "calles": reverse("web:panel_calles"), "direccion": "/api/direccion"},
             "giros": {c: g["nombre"] for c, g in giros.items()},
             "debug": settings.DEBUG,
         },
@@ -82,6 +83,9 @@ def panel_informe(request):
     if frente is not None and (len(frente) > 20 or not frente.replace("-", "").replace(".", "").replace("_", "").isalnum()):
         return HttpResponseBadRequest("Vía inválida")
     inf = construir_informe(lat, lon, giro, escala, frente)
+    ck = inf.get("checklist_rentas") or {}
+    for r in ck.get("regimenes", []):  # cuántos documentos lleva cada régimen (resumen y contador del desplegable)
+        r["n_documentos"] = len(r["documentos"]) + len(ck.get("adicionales", []))
     cc = inf.get("comercio_cercano", {})
     puntos = {"puntos": cc.get("puntos", []), "familias": cc.get("familias", [])}
     otros = informe_mod.evaluar_otros(inf, cfg, lenguaje()["giros_referencia"], escala)
@@ -122,6 +126,63 @@ def panel_buscar(request):
         vistos.add(c["direccion"])
         resultados.append(c)
     return render(request, "web/parciales/buscar.html", {"resultados": resultados, "q": q, "error": error})
+
+
+RADIO_CALLES_M = 300
+ABREVIATURAS_CALLE = {"AVENIDA": "Av.", "PASAJE": "Pje."}
+_MENORES = {"de", "del", "la", "las", "los", "el", "y"}
+
+
+def _nombre_calle(nombre: str, clase: str | None) -> str:
+    """'LOS PAJARITOS', 'AVENIDA' -> 'Av. Los Pajaritos' (como se lee en un letrero)."""
+    palabras = nombre.lower().split()
+    titulo = " ".join(w if i and w in _MENORES else w[:1].upper() + w[1:] for i, w in enumerate(palabras))
+    titulo = re.sub(r"'(\w)", lambda m: "'" + m.group(1).upper(), titulo)  # O'Higgins
+    prefijo = ABREVIATURAS_CALLE.get((clase or "").upper())
+    return f"{prefijo} {titulo}" if prefijo else titulo
+
+
+@require_GET
+@cache_control(max_age=3600)
+def panel_calles(request):
+    """Calles a menos de 300 m del punto, recortadas al círculo, para rotular el mapa. Una entrada por nombre."""
+    from django.contrib.gis.db.models.functions import Distance
+    from django.contrib.gis.geos import Point
+    from django.contrib.gis.measure import D
+    from django.http import JsonResponse
+    from territorio.models import Calle
+
+    lat, lon = _float(request, "lat"), _float(request, "lon")
+    if lat is None or lon is None or not (-34 < lat < -33 and -71.2 < lon < -70.4):
+        return HttpResponseBadRequest("Punto inválido")
+    pt = Point(lon, lat, srid=4326)
+    circulo = pt.transform(32719, clone=True).buffer(RADIO_CALLES_M, quadsegs=16)
+    por_nombre: dict[str, dict] = {}
+    qs = (Calle.objects.filter(geom__dwithin=(pt, D(m=RADIO_CALLES_M)), nombre__isnull=False)
+          .exclude(nombre="").annotate(d=Distance("geom", pt)).order_by("d")[:400])
+    for c in qs:
+        linea = c.geom.transform(32719, clone=True).intersection(circulo)
+        if linea.empty:
+            continue
+        # Un rótulo por nombre: "Los Pumas" y "Pje. Los Pumas" se rotulan una vez, como el tramo más cercano.
+        clave = " ".join(c.nombre.upper().split())
+        e = por_nombre.setdefault(clave, {"nombre": _nombre_calle(c.nombre, c.clase), "distancia_m": round(c.d.m),
+                                          "partes": [], "largo": 0.0})
+        partes = list(linea) if linea.geom_type == "MultiLineString" else [linea]
+        for parte in partes:
+            if parte.geom_type != "LineString" or parte.length < 1:
+                continue
+            e["largo"] += parte.length
+            e["partes"].append([[round(y, 6), round(x, 6)] for x, y in parte.transform(4326, clone=True).coords])
+    # Orden de prioridad para rotular: la calle más cercana (la del vecino), luego avenidas, calles y pasajes.
+    calles = sorted((e for e in por_nombre.values() if e["partes"]), key=lambda e: e["distancia_m"])
+    if calles:
+        rango = lambda e: (2 if e["nombre"].startswith("Pje.") else 0 if e["nombre"].startswith("Av.") else 1)  # noqa: E731
+        calles = calles[:1] + sorted(calles[1:], key=lambda e: (rango(e), e["distancia_m"]))
+    calles = calles[:14]
+    for e in calles:
+        e.pop("largo")
+    return JsonResponse({"radio_m": RADIO_CALLES_M, "calles": calles})
 
 
 @cache_control(max_age=3600)

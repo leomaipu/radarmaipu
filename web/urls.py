@@ -12,4 +12,5 @@ urlpatterns = [
     path("sw.js", views.service_worker, name="sw"),
     path("offline/", views.offline, name="offline"),
     path("panel/leyenda/", views.leyenda, name="leyenda"),
+    path("panel/calles/", views.panel_calles, name="panel_calles"),
 ]

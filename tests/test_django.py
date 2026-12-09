@@ -363,3 +363,18 @@ def test_api_texto_con_regimen(monkeypatch):
     assert "3. DOCUMENTOS PARA RENTAS\nPatente comercial o industrial" in texto
     assert "Microempresa familiar:" in c.get("/api/informe", base).content.decode()
     assert c.get("/api/informe", {**base, "regimen": "otro"}).status_code == 422
+
+
+def test_nombre_de_calle_como_letrero():
+    from web.views import _nombre_calle
+    assert _nombre_calle("LOS PAJARITOS", "AVENIDA") == "Av. Los Pajaritos"
+    assert _nombre_calle("DE LA VICTORIA", "AVENIDA") == "Av. De la Victoria"
+    assert _nombre_calle("LOS HUEMULES", "PASAJE") == "Pje. Los Huemules"
+    assert _nombre_calle("EL PORVENIR", "CALLE") == "El Porvenir"
+    assert _nombre_calle("LIBERTADOR BERNARDO O'HIGGINS", "AVENIDA") == "Av. Libertador Bernardo O'Higgins"
+
+
+@pytest.mark.parametrize("params", [{}, {"lat": "x", "lon": "-70.7"}, {"lat": "10", "lon": "-70.7"}])
+def test_calles_cercanas_rechaza_puntos_invalidos(params):
+    from django.test import Client
+    assert Client().get("/panel/calles/", params).status_code == 400

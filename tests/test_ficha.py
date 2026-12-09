@@ -294,25 +294,27 @@ def web(monkeypatch, db):
 
 def test_panel_muestra_la_ficha_del_lugar(web):
     html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar"}).content.decode()
-    assert "Maipú Norte - Sector Villas Pehuén" in html and "¿Qué se puede abrir aquí?" in html
+    assert "Maipú Norte - Sector Villas Pehuén" in html and "veredicto__titulo" in html
     assert LENG["ficha"]["marca_principal"] in html and "Se puede en escala básica (de barrio)" in html
     assert LENG["riesgos_chip"]["AR-2"] in html and "Vía del Plan Regulador: por confirmar" in html
     # El aviso legal va antes del resultado y no dentro de un acordeón.
-    assert html.index("Informe orientativo.") < html.index("¿Qué se puede abrir aquí?")
+    assert html.index("Informe orientativo.") < html.index("veredicto__titulo")
     botones = re.findall(r'data-cambiar-giro="([a-z_]+)"', html)
     assert botones and "bazar" not in botones and len(botones) <= LENG["max_otros"]
     assert set(botones) <= set(LENG["giros_referencia"])
     # El detalle técnico sigue disponible para quien quiera verificar.
-    assert "Detalle técnico" in html and "Art. 34, ZH-6" in html and "Compatible con condiciones" in html
-    assert 'aria-label="' not in re.search(r'<summary>(?:(?!</summary>).)*Detalle técnico.*?</summary>', html, re.S).group(0)
+    assert "Resultado según el Plan Regulador" in html and "Art. 34, ZH-6" in html and "Compatible con condiciones" in html
+    assert 'aria-label="' not in re.search(r'<summary>(?:(?!</summary>).)*Revisa las normas del lugar.*?</summary>', html, re.S).group(0)
 
 
 def test_secciones_en_el_orden_pedido_por_rentas(web):
-    """Documentos para Rentas, luego comercio cercano, normas de la zona y al final el detalle técnico."""
+    """Documentos para Rentas, luego comercio cercano, y las normas con el detalle técnico; otros negocios al final."""
     html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar"}).content.decode()
-    titulos = re.findall(r'<summary>.*?</span>\s*([^<]+?)\s*(?:<|·)', html, re.S)
-    assert titulos == ["Documentos para Rentas", "Comercio cercano", "Normas de la zona", "Detalle técnico"]
-    assert html.index("Informe orientativo.") < html.index("Documentos para Rentas")
+    pasos = re.findall(r'<span class="ruta__titulo">([^<]+)</span>', html)
+    esperados = ["Reúne tus documentos", "Mira quién está cerca", "Revisa las normas del lugar", "¿Y si fuera otro negocio?"]
+    assert [p for p in pasos if p in esperados] == [e for e in esperados if e in pasos]
+    assert pasos[-1] == "¿Y si fuera otro negocio?" and "Reúne tus documentos" in pasos
+    assert html.index("Informe orientativo.") < html.index("Reúne tus documentos")
 
 
 def test_panel_sin_zona_no_ofrece_otros_giros(monkeypatch, db):
@@ -324,7 +326,7 @@ def test_panel_sin_zona_no_ofrece_otros_giros(monkeypatch, db):
 
 def test_panel_con_frente_confirmado(web):
     html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar", "frente_via": "T8P"}).content.decode()
-    assert "Indicaste que tu local da a Av. Pajaritos" in html and "Se puede</p>" in html
+    assert "Indicaste que tu local da a Av. Pajaritos" in html and "Se puede</h3>" in html
 
 
 def test_documentos_para_rentas_por_regimen(web):
@@ -348,4 +350,24 @@ def test_aviso_de_alcoholes_se_ve_y_se_imprime(web):
     assert '<p class="tramite__alerta">' in html and "Ley de Alcoholes" in html
     css = (settings.BASE_DIR / "web/static/web/css/app.css").read_text(encoding="utf-8")
     impresion = css[css.index("@media print"):]
-    assert ".tramite__alerta" not in impresion
+    ocultos = [r.split("{")[0] for r in impresion.split("}") if "display: none" in r]
+    assert not any(".tramite__alerta" in sel for sel in ocultos)
+
+
+def test_informe_como_hoja_de_ruta(web):
+    """La respuesta y las acciones arriba; después, los pasos del trámite con todo el contenido."""
+    html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar"}).content.decode()
+    assert 'class="ruta"' in html
+    for texto in ("veredicto__titulo", "Documentos que debes llevar", "Solo si te aplica", "Cómo hacer el trámite",
+                  "Resultado según el Plan Regulador", "Art. 34, ZH-6", "data-imprimir", "data-compartir"):
+        assert texto in html, texto
+    # Orden: aviso legal, veredicto (dentro de la ficha) y la barra de acciones, antes de cualquier sección.
+    assert html.index("Informe orientativo.") < html.index("veredicto__titulo") < html.index("data-imprimir")
+    assert html.index("data-imprimir") < html.index("Reúne tus documentos") < html.index("Revisa las normas del lugar")
+    assert 'data-ir="1"' in html and 'data-ir="2"' in html
+
+
+def test_los_documentos_no_parecen_casillas(web):
+    html = web.get("/panel/informe/", {"lat": LAT, "lon": LON, "giro": "bazar"}).content.decode()
+    assert 'type="checkbox"' not in html
+    assert 'class="checklist checklist--numerada"' in html

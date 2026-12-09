@@ -1,0 +1,51 @@
+{# Cuerpo de "Comercio cercano" (sin envoltorio: cada diseño lo pone en un acordeón, pestaña o paso). #}
+{% with c=inf.comercio_cercano %}
+<div class="cifras">
+  <div class="cifra"><span class="cifra__valor" data-contar="{{ c.total }}">{{ c.total }}</span><span class="cifra__texto">patentes vigentes a menos de {{ c.radio_m|floatformat:0 }} m</span></div>
+  {% if c.similares is not None %}<div class="cifra cifra--mag"><span class="cifra__valor" data-contar="{{ c.similares }}">{{ c.similares }}</span><span class="cifra__texto">de rubro similar</span></div>{% endif %}
+</div>
+{% if c.antiguedad_rubro %}
+<p class="antiguedad"><svg aria-hidden="true"><use href="#i-cond"/></svg><span>En Maipú, la antigüedad típica (mediana) de los negocios de este rubro está en el tramo <strong>{{ c.antiguedad_rubro.texto }}</strong>. <span class="sutil">(Según {{ c.antiguedad_rubro.n }} patentes de toda la comuna, sin microempresas familiares.)</span></span></p>
+{% endif %}
+
+{% if c.categorias %}
+<div class="filtro-patentes" role="group" aria-label="Qué mostrar en el mapa" data-filtro-patentes>
+  <p class="filtro-patentes__titulo">Mostrar en el mapa</p>
+  <div class="filtro-patentes__chips">
+    {% for k in c.categorias %}
+    <button type="button" class="filtro" data-categoria="{{ k.codigo }}" data-nombre="{{ k.nombre }}" aria-pressed="{% if k.visible_inicial %}true{% else %}false{% endif %}">
+      <span class="filtro__marca marca marca--{{ k.codigo }}" aria-hidden="true"></span>{{ k.nombre }} <span class="filtro__n">{{ k.n }}</span><span class="filtro__oculto" data-oculto>oculto</span>
+    </button>
+    {% endfor %}
+  </div>
+  {% for k in c.categorias %}{% if not k.en_total %}<p class="sutil">{{ k.nombre }}: {{ k.n }} (no suman al total de patentes vigentes).</p>{% endif %}{% endfor %}
+</div>
+{% endif %}
+{% if c.familias %}
+<details class="iconos-rubro">
+  <summary>¿Qué significa cada ícono?</summary>
+  <ul class="iconos-rubro__lista" role="list">
+    {% for fam in c.familias %}<li><span class="marca marca--leyenda" aria-hidden="true"><svg><use href="#{{ fam.icono }}"/></svg></span>{{ fam.nombre }}</li>{% endfor %}
+    <li><span class="marca marca--leyenda marca--similar" aria-hidden="true"></span>Borde magenta: rubro similar al tuyo</li>
+  </ul>
+</details>
+{% endif %}
+
+{% if c.ejemplos_similares %}
+<p class="similares__titulo">Negocios parecidos más cerca</p>
+<ul class="similares" role="list">
+  {% for e in c.ejemplos_similares|slice:":5" %}
+  <li><button type="button" class="similar" data-lat="{{ e.lat|stringformat:'.6f' }}" data-lon="{{ e.lon|stringformat:'.6f' }}"><span class="similar__act">{{ e.actividad|default:"Sin actividad registrada"|lower|capfirst }}</span><span class="similar__dir">{{ e.categoria }} · {{ e.direccion|default:"" }} · {{ e.distancia_m|floatformat:0 }} m</span></button></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if c.codigos_sii_frecuentes %}
+<div class="codigos-sii">
+  <p><strong>Código de actividad del SII más usado por este rubro en Maipú</strong></p>
+  <ul role="list">{% for k in c.codigos_sii_frecuentes %}<li><span class="codigos-sii__codigo">{{ k.codigo }}</span> <span class="sutil">{{ k.n }} patentes</span></li>{% endfor %}</ul>
+  <p class="sutil">Es una referencia para tu inicio de actividades: confirma el código que corresponde a tu negocio en el SII.</p>
+</div>
+{% endif %}
+{% if c.puntos_total > c.puntos|length %}<p class="sutil">El mapa muestra las {{ c.puntos|length }} patentes más cercanas de {{ c.puntos_total }}.</p>{% endif %}
+<p class="sutil">{% if c.periodo %}Catastro de patentes del {{ c.periodo.semestre }}.º semestre de {{ c.periodo.anio }}. {% endif %}{{ c.nota }}</p>
+{% endwith %}
