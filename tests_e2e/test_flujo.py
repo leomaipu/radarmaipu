@@ -213,3 +213,49 @@ def test_marcas_del_informe_no_estorban_al_elegir_otro_lugar(pagina):
     pagina.wait_for_selector("#paso-2:not([hidden])")
     assert pagina.locator("#mapa .marca-toque, #mapa .cluster-radar").count() == 0
     pagina.click(".paso-dot[data-ir='3']") if pagina.is_enabled(".paso-dot[data-ir='3']") else None
+
+
+def test_cerrar_la_leyenda_no_quita_las_zonas(navegador):
+    """La X cierra solo la leyenda: las zonas siguen en el mapa con la opacidad elegida."""
+    ctx = navegador.new_context(viewport={"width": 1440, "height": 900})
+    pg = ctx.new_page()
+    pg.goto(BASE + ZH5_TALLER)
+    esperar_informe(pg)
+    pg.click("#btn-capas")
+    pg.fill("#opacidad-prc", "80")
+    pg.dispatch_event("#opacidad-prc", "input")
+    assert pg.inner_text("#opacidad-valor") == "80 %"
+    pg.click("[data-cerrar-leyenda]")
+    assert pg.is_hidden("#leyenda") and "control--activo" in pg.get_attribute("#btn-capas", "class")
+    pg.click("#btn-capas")
+    assert pg.is_visible("#leyenda") and pg.input_value("#opacidad-prc") == "80"
+    pg.click("[data-quitar-zonas]")
+    assert pg.is_hidden("#leyenda") and "control--activo" not in pg.get_attribute("#btn-capas", "class")
+    ctx.close()
+
+
+def test_nombres_de_calles_cercanas(navegador):
+    ctx = navegador.new_context(viewport={"width": 1440, "height": 900})
+    pg = ctx.new_page()
+    pg.goto(BASE + ZH5_TALLER)
+    esperar_informe(pg)
+    pg.wait_for_selector(".rotulo-calle__texto", state="attached", timeout=15000)
+    pg.wait_for_timeout(1500)
+    visibles = pg.evaluate("[...document.querySelectorAll('.rotulo-calle')].filter(e => e.style.visibility !== 'hidden').length")
+    assert visibles >= 3
+    # La calle más cercana (la primera) siempre encuentra un lugar libre.
+    assert pg.evaluate("document.querySelector('.rotulo-calle').style.visibility") != "hidden"
+    ctx.close()
+
+
+def test_pestanas_con_teclado(navegador):
+    ctx = navegador.new_context(viewport={"width": 1440, "height": 900})
+    pg = ctx.new_page()
+    pg.goto(BASE + ZH5_TALLER + "&diseno=b")
+    esperar_informe(pg)
+    pg.focus("#tab-resultado")
+    pg.keyboard.press("ArrowRight")
+    assert pg.get_attribute("#tab-tramite", "aria-selected") == "true" and pg.is_visible("#pan-tramite")
+    pg.keyboard.press("End")
+    assert pg.is_visible("#pan-mas") and pg.is_hidden("#pan-resultado")
+    ctx.close()

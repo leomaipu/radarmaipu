@@ -4,7 +4,7 @@
   <img src="{% static 'web/img/logo-maipu.svg' %}" alt="" width="118" height="40">
   <div>
     <p class="impreso-cabecera__titulo">Informe orientativo · Radar Maipú</p>
-    <p class="impreso-cabecera__sub">{{ f.principal.nombre }} · <span data-impreso-direccion>{{ f.lugar.titulo }}</span> · {{ inf.fecha_generacion|slice:":10" }}</p>
+    <p class="impreso-cabecera__sub">{{ f.principal.nombre }} · generado el {{ inf.fecha_generacion|slice:":10" }}</p>
   </div>
 </div>
 <header class="ficha">
@@ -29,6 +29,7 @@
   <button type="button" class="boton-accion" data-imprimir><svg aria-hidden="true"><use href="#i-imprimir"/></svg>Imprimir</button>
   <button type="button" class="boton-accion" data-compartir><svg aria-hidden="true"><use href="#i-compartir"/></svg>Compartir</button>
   <span class="barra-informe__sep" aria-hidden="true"></span>
-  <button type="button" class="boton-accion boton-accion--texto" data-ir="1"><svg aria-hidden="true"><use href="#i-giro"/></svg>Cambiar negocio</button>
-  <button type="button" class="boton-accion boton-accion--texto" data-ir="2"><svg aria-hidden="true"><use href="#i-pin"/></svg>Otro lugar</button>
+  {# En teléfono se ve la palabra corta; el nombre accesible incluye siempre el texto visible (WCAG 2.5.3). #}
+  <button type="button" class="boton-accion boton-accion--texto" data-ir="1" aria-label="Cambiar negocio"><svg aria-hidden="true"><use href="#i-giro"/></svg><span class="largo">Cambiar negocio</span><span class="corto" aria-hidden="true">Negocio</span></button>
+  <button type="button" class="boton-accion boton-accion--texto" data-ir="2" aria-label="Otro lugar"><svg aria-hidden="true"><use href="#i-pin"/></svg><span class="largo">Otro lugar</span><span class="corto" aria-hidden="true">Lugar</span></button>
 </div>

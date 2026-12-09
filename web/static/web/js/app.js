@@ -96,10 +96,10 @@
     if (g > 90) g -= 180; else if (g < -90) g += 180;
     return g;
   }
-  function puntoMedio(parte) {
+  function puntoEn(parte, fraccion) {
     let total = 0; const tramos = [];
     for (let i = 1; i < parte.length; i++) { const d = L.latLng(parte[i - 1]).distanceTo(parte[i]); tramos.push(d); total += d; }
-    let falta = total / 2;
+    let falta = total * fraccion;
     for (let i = 0; i < tramos.length; i++) {
       if (falta <= tramos[i]) {
         const k = tramos[i] ? falta / tramos[i] : 0;
@@ -112,21 +112,36 @@
   function ordenarRotulos() {
     // Sin choques: se muestra primero la calle más cercana; un rótulo que tapa a otro ya visible se oculta.
     const visibles = mapa.getZoom() >= ZOOM_ROTULOS;
-    const ocupados = [];
+    // Las marcas del mapa (punto elegido, comercio y grupos) también ocupan lugar.
+    // Del punto elegido solo cuenta el centro: las ondas del radar pueden quedar bajo un rótulo.
+    const ocupados = $$("#mapa .leaflet-marker-icon").filter((m) => !m.querySelector(".marcador-radar"))
+      .concat($$("#mapa .marcador-radar__centro")).map((m) => m.getBoundingClientRect());
     rotulos.forEach((t) => {
       const el = t.getElement();
       if (!el) return;
       el.style.visibility = "hidden";
       if (!visibles) return;
-      const r = el.firstElementChild.getBoundingClientRect();
-      const choca = ocupados.some((o) => r.left < o.right + 4 && r.right > o.left - 4 && r.top < o.bottom + 4 && r.bottom > o.top - 4);
-      if (!choca) { el.style.visibility = ""; ocupados.push(r); }
+      // Prueba varias posiciones a lo largo de la calle (centro primero) hasta encontrar una libre.
+      // Si la calle es más corta que su nombre, el rótulo se corre a un lado de la línea (arriba o abajo).
+      for (const pos of t.posiciones) {
+        const rad = (pos.angulo * Math.PI) / 180;
+        for (const d of [0, 16, -16]) {
+          t.options.offset = L.point(-Math.sin(rad) * d, Math.cos(rad) * d);
+          t.setLatLng(pos.ll);
+          el.firstElementChild.style.transform = `rotate(${pos.angulo}deg)`;
+          const r = el.firstElementChild.getBoundingClientRect();
+          const choca = ocupados.some((o) => r.left < o.right + 4 && r.right > o.left - 4 && r.top < o.bottom + 4 && r.bottom > o.top - 4);
+          if (!choca) { el.style.visibility = ""; ocupados.push(r); return; }
+        }
+      }
     });
   }
   mapa.on("zoomend moveend", () => requestAnimationFrame(ordenarRotulos));
+  capaComercio.on("animationend spiderfied unspiderfied", () => requestAnimationFrame(ordenarRotulos));
   function limpiarCalles() { capaCalles.clearLayers(); rotulos = []; }
   async function mostrarCalles(lat, lon) {
     const n = ++pedidoCalles;
+    limpiarCalles();
     try {
       const r = await fetch(`${cfg.urls.calles}?lat=${lat}&lon=${lon}`);
       if (!r.ok || n !== pedidoCalles) return;
@@ -137,18 +152,22 @@
       calles.forEach((c) => {
         c.partes.forEach((p) => L.polyline(p, { pane: "calles", interactive: false, className: "linea-calle" }).addTo(capaCalles));
         const larga = c.partes.reduce((a, b) => (b.length > a.length ? b : a), c.partes[0]);
-        const { ll, seg } = puntoMedio(larga);
+        const posiciones = [0.5, 0.3, 0.7, 0.15, 0.85].map((k) => {
+          const { ll, seg } = puntoEn(larga, k);
+          return { ll, angulo: anguloEn(seg).toFixed(1) };
+        });
         const rotulo = document.createElement("span");
         rotulo.className = "rotulo-calle__texto";
         rotulo.textContent = c.nombre;
-        rotulo.style.transform = `rotate(${anguloEn(seg).toFixed(1)}deg)`;
+        rotulo.style.transform = `rotate(${posiciones[0].angulo}deg)`;
         const t = L.tooltip({ permanent: true, direction: "center", className: "rotulo-calle", pane: "calles", interactive: false, opacity: 1 })
-          .setLatLng(ll).setContent(rotulo);
+          .setLatLng(posiciones[0].ll).setContent(rotulo);
+        t.posiciones = posiciones;
         t.addTo(capaCalles);
         rotulos.push(t);
       });
       requestAnimationFrame(ordenarRotulos);
-    } catch { /* sin calles: el mapa base ya tiene nombres */ }
+    } catch { if (n === pedidoCalles) limpiarCalles(); /* sin calles: el mapa base ya tiene nombres */ }
   }
 
   /* ——— Capa del Plan Regulador (imagen oficial del MapServer) ——— */
@@ -162,26 +181,24 @@
   if (opacidadGuardada >= 20 && opacidadGuardada <= 90) opacidad.value = opacidadGuardada;
   const mostrarOpacidad = () => ($("#opacidad-valor").textContent = `${opacidad.value} %`);
   mostrarOpacidad();
-  function etiquetaCapas() {
-    const activa = btnCapas.getAttribute("aria-pressed") === "true";
-    btnCapas.setAttribute("aria-label", !activa ? "Mostrar zonas del Plan Regulador"
-      : leyenda.hidden ? "Ver la leyenda de las zonas" : "Ocultar zonas del Plan Regulador");
+  function verLeyenda(ver) {
+    leyenda.hidden = !ver;
+    btnCapas.setAttribute("aria-expanded", String(ver));
   }
   function alternarPRC(mostrar) {
     if (mostrar && !capaPRC) {
       capaPRC = L.esri.dynamicMapLayer({ url: cfg.prc, layers: [1, 2, 3, 4], opacity: opacidad.value / 100, f: "image" });
     }
     if (mostrar) { capaPRC.addTo(mapa); cargarLeyenda(); } else if (capaPRC) { mapa.removeLayer(capaPRC); }
-    btnCapas.setAttribute("aria-pressed", String(mostrar));
-    leyenda.hidden = !mostrar;
-    etiquetaCapas();
+    btnCapas.classList.toggle("control--activo", mostrar);  // las zonas están en el mapa
+    verLeyenda(mostrar);
   }
   btnCapas.addEventListener("click", () => {
-    const activa = btnCapas.getAttribute("aria-pressed") === "true";
-    if (activa && leyenda.hidden) { leyenda.hidden = false; etiquetaCapas(); return; }
-    alternarPRC(!activa);
+    if (!btnCapas.classList.contains("control--activo")) alternarPRC(true); else verLeyenda(leyenda.hidden);
   });
-  $("[data-cerrar-leyenda]").addEventListener("click", () => { leyenda.hidden = true; etiquetaCapas(); btnCapas.focus(); });
+  const cerrarLeyenda = () => { verLeyenda(false); btnCapas.focus(); };
+  $("[data-cerrar-leyenda]").addEventListener("click", cerrarLeyenda);
+  leyenda.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarLeyenda(); });
   $("[data-quitar-zonas]").addEventListener("click", () => { alternarPRC(false); btnCapas.focus(); });
   opacidad.addEventListener("input", () => {
     if (capaPRC) capaPRC.setOpacity(opacidad.value / 100);
@@ -546,9 +563,7 @@
     pestanasOcultas = $$("#informe [role=tabpanel][hidden]");
     pestanasOcultas.forEach((p) => (p.hidden = false));
     const url = $("#informe [data-impreso-url]");
-    if (url) url.textContent = location.href;
-    const dir = $("#informe [data-impreso-direccion]");
-    if (dir && estado.dir && !estado.dir.endsWith("…")) dir.textContent = estado.dir;
+    if (url) url.textContent = urlPublica();
   });
   window.addEventListener("afterprint", () => {
     cerrados.forEach((d) => (d.open = false)); cerrados = [];
@@ -678,6 +693,7 @@
     });
     const mostrar = marcadoresComercio.filter((m) => visibles[m.options.categoria] !== false);
     capaComercio.addLayers(mostrar);
+    setTimeout(ordenarRotulos, 350);  // las marcas recién dibujadas también ocupan lugar
   }
   // Toque cerca de un ícono o grupo (hasta 28 px): se abre ese ícono en vez de mover el punto elegido.
   function marcaCercana(puntoPantalla, tolerancia = 28) {
@@ -721,11 +737,16 @@
     if (cfg.diseno) p.set("diseno", cfg.diseno);
     history.replaceState({ paso: estado.paso }, "", p.toString() ? `?${p}` : location.pathname);
   }
+  function urlPublica() {
+    const u = new URL(location.href);
+    u.searchParams.delete("diseno");
+    return u.toString();
+  }
   async function compartir() {
-    const datos = { title: "Radar Maipú", text: `Simulación: ${cfg.giros[estado.giro] || ""} en ${estado.dir || "Maipú"}`, url: location.href };
+    const datos = { title: "Radar Maipú", text: `Simulación: ${cfg.giros[estado.giro] || ""} en ${estado.dir || "Maipú"}`, url: urlPublica() };
     try {
       if (navigator.share) await navigator.share(datos);
-      else { await navigator.clipboard.writeText(location.href); avisar("Enlace copiado. Puedes pegarlo donde quieras."); }
+      else { await navigator.clipboard.writeText(datos.url); avisar("Enlace copiado. Puedes pegarlo donde quieras."); }
     } catch { /* el usuario canceló */ }
   }
 

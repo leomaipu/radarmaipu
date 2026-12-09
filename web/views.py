@@ -171,8 +171,10 @@ def panel_calles(request):
         linea = c.geom.transform(32719, clone=True).intersection(circulo)
         if linea.empty:
             continue
-        nombre = _nombre_calle(c.nombre, c.clase)
-        e = por_nombre.setdefault(nombre, {"nombre": nombre, "distancia_m": round(c.d.m), "partes": [], "largo": 0.0})
+        # Un rótulo por nombre: "Los Pumas" y "Pje. Los Pumas" se rotulan una vez, como el tramo más cercano.
+        clave = " ".join(c.nombre.upper().split())
+        e = por_nombre.setdefault(clave, {"nombre": _nombre_calle(c.nombre, c.clase), "distancia_m": round(c.d.m),
+                                          "partes": [], "largo": 0.0})
         partes = list(linea) if linea.geom_type == "MultiLineString" else [linea]
         for parte in partes:
             if parte.geom_type != "LineString" or parte.length < 1:
