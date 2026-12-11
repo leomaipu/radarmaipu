@@ -54,3 +54,12 @@ def test_base_url_comes_from_config_and_env_overrides(monkeypatch):
     monkeypatch.setenv("RM_GEOCODER_URL", "https://ejemplo.test/GeocodeServer/")
     assert geocode.base_url() == "https://ejemplo.test/GeocodeServer"
     geocode.base_url.cache_clear()
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("San José 1200", "San José 1200, Maipú"),
+    ("san jose 1200 maipu", "san jose 1200 maipu"),
+    ("Pajaritos 1912, MAIPÚ", "Pajaritos 1912, MAIPÚ"),
+])
+def test_con_comuna_la_agrega_una_sola_vez(texto, esperado):
+    assert geocode.con_comuna(texto) == esperado
