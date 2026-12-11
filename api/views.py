@@ -127,9 +127,10 @@ def direccion(request, lon: float, lat: float):
 
 @api.get("/buscar-direccion")
 def buscar_direccion(request, q: str = Query(..., min_length=3, max_length=150)):
+    """Dirección a coordenadas con el geocodificador municipal. Si el texto no nombra la comuna, se agrega."""
     try:
         with httpx.Client() as client:
-            candidatos = geocode.forward(client, q)
+            candidatos = geocode.forward(client, geocode.con_comuna(q))
     except (httpx.HTTPError, geocode.GeocodeError) as e:
         raise HttpError(502, f"Geocodificador no disponible: {e}")
     return {"resultados": candidatos}

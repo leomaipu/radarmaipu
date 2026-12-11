@@ -115,7 +115,7 @@ def panel_buscar(request):
         return render(request, "web/parciales/buscar.html", {"resultados": [], "q": q})
     try:
         with httpx.Client() as client:
-            cands = geocode.forward(client, q if "maip" in q.lower() else f"{q}, Maipú", max_resultados=6)
+            cands = geocode.forward(client, geocode.con_comuna(q), max_resultados=6)
         error = None
     except (httpx.HTTPError, geocode.GeocodeError):
         cands, error = [], "El buscador de direcciones no responde. Puedes tocar el mapa."

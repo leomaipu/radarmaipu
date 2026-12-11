@@ -3,6 +3,8 @@
   "geocodificador": {
     "base": "https://gis.maipu.cl/server/rest/services/BETA/LocatorBetaV3dot3/GeocodeServer",
     "version": "BETA",
+    "comuna": "Maipú",
+    "_nota_comuna": "Se agrega a las búsquedas que no la nombran: sin comuna, el localizador no encuentra direcciones como 'San José 1200'.",
     "nota": "Versión BETA confirmada por el SITMA hasta marzo. Sin límite de consultas por minuto informado. Cambiar a producción cuando exista."
   },
   "regeocodificacion": {
