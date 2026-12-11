@@ -6,7 +6,7 @@ Simulador web progresivo (PWA) para vecinos y vecinas que quieren emprender. Mue
 
 | Capa | Tecnología |
 | --- | --- |
-| Backend | Django 5.2 LTS + GeoDjango, API con Django Ninja (`/api/`, documentación en `/api/docs`) |
+| Backend | Django 5.2 LTS + GeoDjango, API con Django Ninja (`/api/`, documentación en `docs/api.md` y `/api/docs`) |
 | Base de datos | PostgreSQL 16 + PostGIS 3.4 |
 | Interfaz | Plantillas Django + Leaflet 1.9 + HTMX 2, sin paso de compilación. PWA con manifest y service worker |
 | Motor normativo | `nucleo/` (Python puro, sin dependencias de Django) y reglas en `config/prc/` |
