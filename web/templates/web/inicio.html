@@ -175,9 +175,26 @@
   </ol>
   <p class="aviso"><svg aria-hidden="true"><use href="#i-alerta"/></svg> Es un informe orientativo. No reemplaza el Certificado de Informaciones Previas ni la resolución de la DOM o de Rentas.</p>
   <p class="sutil">Datos: Plan Regulador Comunal 2004 y Modificación N°4 (2024), GIS y catastro de patentes de la Municipalidad de Maipú.</p>
-  <button class="boton boton--suave" type="button" id="btn-instalar" hidden>
+  <button class="boton boton--suave" type="button" id="btn-instalar" data-instalar hidden>
     <svg aria-hidden="true"><use href="#i-instalar"/></svg> Instalar en mi teléfono
   </button>
+</dialog>
+
+{# iPhone y iPad: Safari no ofrece instalar con un botón; se explica cómo hacerlo a mano (web/js/instalar.js). #}
+<dialog class="dialogo" id="instalar-guia" aria-labelledby="instalar-guia-titulo">
+  <form method="dialog" class="dialogo__cerrar"><button class="boton-icono" aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-cerrar"/></svg></button></form>
+  <p class="ojo">Instalar {{ PWA.nombre_corto }}</p>
+  <h2 class="titulo titulo--chico" id="instalar-guia-titulo">Tenlo a un toque, <em>como una app</em></h2>
+  <ol class="como como--instalar">
+    <li><span class="instalar-paso" aria-hidden="true"><svg><use href="#i-ios-compartir"/></svg></span>
+      <div><strong>Toca Compartir.</strong> Es el cuadrado con una flecha hacia arriba, en la barra del navegador. Si no lo ves, toca primero <span class="tecla" aria-label="el menú de tres puntos">···</span>.</div></li>
+    <li><span class="instalar-paso" aria-hidden="true"><svg><use href="#i-agregar"/></svg></span>
+      <div><strong>Elige «Agregar a inicio».</strong> Si no aparece, desliza la lista hacia arriba.</div></li>
+    <li><span class="instalar-paso" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
+      <div><strong>Toca «Agregar».</strong> {{ PWA.nombre_corto }} quedará en tu pantalla de inicio con el escudo de Maipú.</div></li>
+  </ol>
+  <p class="sutil">¿No ves «Agregar a inicio»? Abre esta página en Safari: dentro de otras apps (redes sociales, mensajería) no siempre está.</p>
+  <form method="dialog"><button class="boton boton--primario">Entendido</button></form>
 </dialog>
 
 <dialog class="dialogo" id="ayuda-escala" aria-labelledby="escala-titulo">
@@ -187,10 +204,22 @@
   <p>Un almacén o una peluquería de barrio suelen ser de escala básica. Si no lo sabes, deja <strong>«No lo sé»</strong>: revisaremos las escalas básica, menor y mediana.</p>
 </dialog>
 
+<aside class="invitar" id="invitar-instalar" aria-labelledby="invitar-titulo" hidden>
+  <img class="invitar__icono" src="{% static PWA.icono_apple.archivo %}" alt="" width="44" height="44">
+  <p class="invitar__texto"><strong id="invitar-titulo">Instala {{ PWA.nombre_corto }}</strong>
+    <span>Ábrelo desde tu inicio, como una app.</span></p>
+  <button class="boton boton--primario boton--chico" type="button" data-instalar>Instalar</button>
+  <button class="boton-icono boton-icono--chico" type="button" data-instalar-descartar aria-label="Ahora no">
+    <svg aria-hidden="true"><use href="#i-cerrar"/></svg>
+  </button>
+</aside>
+
 {{ config_js|json_script:"config-radar" }}
+{{ PWA_NAVEGADOR|json_script:"config-instalar" }}
 <script src="{% static 'web/vendor/leaflet/leaflet.js' %}" defer></script>
 <script src="{% static 'web/vendor/esri-leaflet.js' %}" defer></script>
 <script src="{% static 'web/vendor/markercluster/leaflet.markercluster.js' %}" defer></script>
 <script src="{% static 'web/vendor/htmx.min.js' %}" defer></script>
 <script src="{% static 'web/js/app.js' %}" defer></script>
+<script src="{% static 'web/js/instalar.js' %}" defer></script>
 {% endblock %}

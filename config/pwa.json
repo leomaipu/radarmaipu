@@ -1,0 +1,24 @@
+{
+  "_doc": "Web progresiva (PWA): nombre, colores e íconos con que el sitio se instala en Android, computador, iPhone y iPad. Se edita sin tocar código; web/pwa.py la lee y la valida. Los íconos son rutas de archivos estáticos (web/static/).",
+  "nombre": "Radar Maipú · Simulador de negocio",
+  "nombre_corto": "Radar Maipú",
+  "descripcion": "Revisa si tu negocio es compatible con el Plan Regulador de Maipú antes de iniciar el trámite.",
+  "idioma": "es-CL",
+  "url_inicio": "/?origen=pwa",
+  "alcance": "/",
+  "modo": "standalone",
+  "color_fondo": "#ffffff",
+  "color_tema": "#ffffff",
+  "categorias": ["government", "business", "utilities"],
+  "iconos": [
+    {"archivo": "web/img/icon-192.png", "tamano": "192x192", "proposito": "any"},
+    {"archivo": "web/img/icon-512.png", "tamano": "512x512", "proposito": "any"},
+    {"archivo": "web/img/icon-512.png", "tamano": "512x512", "proposito": "maskable"}
+  ],
+  "icono_apple": {"archivo": "web/img/apple-touch-icon.png", "tamano": "180x180"},
+  "barra_estado_ios": "default",
+  "invitacion": {
+    "clave_descarte": "radar.instalar.descartada",
+    "dias_de_silencio": 30
+  }
+}

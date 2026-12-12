@@ -386,3 +386,79 @@ def test_nombre_de_calle_como_letrero():
 def test_calles_cercanas_rechaza_puntos_invalidos(params):
     from django.test import Client
     assert Client().get("/panel/calles/", params).status_code == 400
+
+
+# ——— Web progresiva: instalable en Android, computador, iPhone y iPad (config/pwa.json) ———
+
+def test_manifiesto_sale_de_config_pwa(web):
+    from web import pwa
+    cfg = pwa.cargar()
+    m = json.loads(web.get("/manifest.webmanifest").content)
+    assert m["name"] == cfg["nombre"] and m["short_name"] == cfg["nombre_corto"]
+    assert m["theme_color"] == cfg["color_tema"] and m["background_color"] == cfg["color_fondo"]
+    assert m["start_url"] == cfg["url_inicio"] and m["scope"] == cfg["alcance"]
+    assert len(m["icons"]) == len(cfg["iconos"])
+
+
+def test_iconos_de_la_pwa_existen_y_tienen_el_tamano_declarado():
+    from django.conf import settings
+
+    from web import pwa
+    cfg = pwa.cargar()
+    raiz = settings.BASE_DIR / "web" / "static"
+    for icono in [*cfg["iconos"], cfg["icono_apple"]]:
+        ruta = raiz / icono["archivo"]
+        assert ruta.is_file(), icono["archivo"]
+        cabecera = ruta.read_bytes()[:24]  # PNG: ancho y alto en los bytes 16 a 24
+        assert cabecera[:8] == b"\x89PNG\r\n\x1a\n"
+        ancho, alto = int.from_bytes(cabecera[16:20], "big"), int.from_bytes(cabecera[20:24], "big")
+        assert f"{ancho}x{alto}" == icono["tamano"], icono["archivo"]
+
+
+def test_head_trae_lo_que_el_iphone_necesita_para_instalar(web):
+    html = web.get("/").content.decode()
+    assert 'rel="apple-touch-icon" sizes="180x180"' in html and "apple-touch-icon" in html
+    assert '<meta name="apple-mobile-web-app-capable" content="yes">' in html
+    assert '<meta name="apple-mobile-web-app-title" content="Radar Maipú">' in html
+    assert 'name="apple-mobile-web-app-status-bar-style" content="default"' in html
+    assert '<meta name="theme-color" content="#ffffff">' in html
+
+
+def test_inicio_ofrece_instalar_y_guia_para_iphone(web):
+    html = web.get("/").content.decode()
+    assert 'id="instalar-guia"' in html and "Agregar a inicio" in html
+    assert 'id="invitar-instalar"' in html and "data-instalar-descartar" in html
+    assert html.count("data-instalar ") + html.count("data-instalar>") >= 2  # botón del diálogo y de la invitación
+    assert 'id="config-instalar"' in html and "web/js/instalar" in html
+    assert "<script>" not in html  # sin JavaScript en línea (CSP): los datos van con json_script
+
+
+def test_service_worker_guarda_el_script_de_instalar(web):
+    assert "web/js/instalar" in web.get("/sw.js").content.decode()
+
+
+@pytest.mark.parametrize("cambio, mensaje", [
+    ({"nombre": ""}, "nombre"),
+    ({"url_inicio": "https://otro.sitio/"}, "url_inicio"),
+    ({"url_inicio": "//otro.sitio/"}, "url_inicio"),
+    ({"modo": "ventana"}, "modo"),
+    ({"color_tema": "blanco"}, "color_tema"),
+    ({"iconos": []}, "iconos"),
+    ({"iconos": [{"archivo": "a.png", "tamano": "grande"}]}, "tamano"),
+    ({"iconos": [{"archivo": "a.png", "tamano": "192x192", "proposito": "raro"}]}, "proposito"),
+    ({"icono_apple": {}}, "icono_apple"),
+    ({"barra_estado_ios": "verde"}, "barra_estado_ios"),
+    ({"invitacion": {"clave_descarte": "", "dias_de_silencio": 3}}, "clave_descarte"),
+    ({"invitacion": {"clave_descarte": "x", "dias_de_silencio": -1}}, "dias_de_silencio"),
+    ({"invitacion": {"clave_descarte": "x", "dias_de_silencio": True}}, "dias_de_silencio"),
+])
+def test_config_pwa_invalida_se_rechaza_con_un_mensaje_claro(cambio, mensaje):
+    from web import pwa
+    cfg = {**copy.deepcopy(pwa.cargar()), **cambio}
+    with pytest.raises(pwa.ConfiguracionPWAInvalida, match=mensaje):
+        pwa.validar(cfg)
+
+
+def test_config_pwa_para_el_navegador_solo_lleva_lo_necesario():
+    from web import pwa
+    assert set(pwa.para_el_navegador(pwa.cargar())) == {"clave_descarte", "dias_de_silencio"}

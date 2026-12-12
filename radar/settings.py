@@ -51,6 +51,7 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "web.context.ajustes_publicos",
+        "web.context.pwa",
     ]},
 }]
 WSGI_APPLICATION = "radar.wsgi.application"

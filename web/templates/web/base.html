@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block titulo %}Radar Maipú · Simulador de negocio{% endblock %}</title>
   <meta name="description" content="Simula en tres pasos si tu negocio es compatible con el Plan Regulador de Maipú. Informe orientativo de la Municipalidad de Maipú.">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="{{ PWA.color_tema }}">
   <meta name="color-scheme" content="light">
+  {# Web progresiva (config/pwa.json). El iPhone no toma del manifiesto el ícono ni el título: van aparte. #}
   <link rel="manifest" href="{% url 'web:manifest' %}">
   <link rel="icon" type="image/png" sizes="192x192" href="{% static 'web/img/icon-192.png' %}">
-  <link rel="apple-touch-icon" href="{% static 'web/img/icon-192.png' %}">
+  <link rel="apple-touch-icon" sizes="{{ PWA.icono_apple.tamano }}" href="{% static PWA.icono_apple.archivo %}">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Radar Maipú">
+  <meta name="apple-mobile-web-app-title" content="{{ PWA.nombre_corto }}">
+  <meta name="apple-mobile-web-app-status-bar-style" content="{{ PWA.barra_estado_ios }}">
   <link rel="preload" href="{% static 'web/fonts/rubik-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'web/fonts/rubik-latin-800-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'web/vendor/leaflet/leaflet.css' %}">

@@ -21,6 +21,7 @@ from api.views import construir_informe
 from nucleo import geocode, prc_config
 from nucleo import informe as informe_mod
 
+from . import pwa
 from .presentacion import lenguaje, presentar
 
 ESCALAS = [("", "No lo sé"), ("basico", "Básico"), ("menor", "Menor"), ("mediano", "Mediano"), ("mayor", "Mayor")]
@@ -190,27 +191,12 @@ def panel_calles(request):
 @require_safe
 @cache_control(max_age=3600)
 def manifest(request):
-    datos = {
-        "name": "Radar Maipú · Simulador de negocio",
-        "short_name": "Radar Maipú",
-        "description": "Revisa si tu negocio es compatible con el Plan Regulador de Maipú antes de iniciar el trámite.",
-        "lang": "es-CL",
-        "start_url": "/?origen=pwa",
-        "scope": "/",
-        "display": "standalone",
-        "background_color": "#ffffff",
-        "theme_color": "#ffffff",
-        "categories": ["government", "business", "utilities"],
-        "icons": [
-            {"src": static("web/img/icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": static("web/img/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": static("web/img/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-        ],
-    }
+    datos = pwa.manifiesto(pwa.cargar(), static)
     return HttpResponse(json.dumps(datos, ensure_ascii=False), content_type="application/manifest+json")
 
 
-ARCHIVOS_SW = ["web/css/app.css", "web/js/app.js", "web/vendor/leaflet/leaflet.js", "web/vendor/leaflet/leaflet.css",
+ARCHIVOS_SW = ["web/css/app.css", "web/js/app.js", "web/js/instalar.js",
+               "web/vendor/leaflet/leaflet.js", "web/vendor/leaflet/leaflet.css",
                "web/vendor/esri-leaflet.js", "web/vendor/markercluster/leaflet.markercluster.js",
                "web/vendor/markercluster/MarkerCluster.css", "web/vendor/htmx.min.js",
                "web/img/logo-maipu.svg", "web/img/escudo-maipu.svg", "web/img/icon-192.png",
