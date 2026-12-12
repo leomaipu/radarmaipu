@@ -24,6 +24,10 @@ AVISO_FALSO = """
     e.userChoice = Promise.resolve({ outcome: respuesta });
     dispatchEvent(e);
   };
+  // Con window.__respuestaAuto el aviso llega apenas carga la página (antes del informe), como en Chrome.
+  document.addEventListener("DOMContentLoaded", () => {
+    if (window.__respuestaAuto) window.__simularAviso(window.__respuestaAuto);
+  });
 """
 
 
@@ -140,24 +144,24 @@ def test_android_con_aviso_el_boton_abre_el_dialogo_del_sistema(android):
     assert android.errores == []
 
 
-def test_android_rechazar_el_dialogo_silencia_la_invitacion(android):
+def test_android_rechazar_el_dialogo_silencia_la_invitacion(navegador):
+    ctx, android = _pagina(navegador, UA_ANDROID, "window.__respuestaAuto = 'dismissed';" + AVISO_FALSO)
     android.goto(BASE + ZH5_TALLER)
-    android.evaluate("window.__simularAviso('dismissed')")
     esperar_informe(android)
     android.locator("#invitar-instalar").wait_for(state="visible", timeout=5000)
     android.click("#invitar-instalar [data-instalar]")
     android.wait_for_function("window.__pedido === 1")
     clave = android.evaluate("JSON.parse(document.getElementById('config-instalar').textContent).clave_descarte")
     assert android.evaluate(f"Number(localStorage.getItem({clave!r})) > 0")
+    ctx.close()
 
 
 def test_escritorio_no_invita(navegador):
     ctx = navegador.new_context(viewport={"width": 1440, "height": 900}, locale="es-CL")
     pg = ctx.new_page()
-    pg.add_init_script(AVISO_FALSO)
+    pg.add_init_script("window.__respuestaAuto = 'accepted';" + AVISO_FALSO)
     try:
         pg.goto(BASE + ZH5_TALLER)
-        pg.evaluate("window.__simularAviso('accepted')")
         esperar_informe(pg)
         pg.wait_for_timeout(500)
         assert not pg.locator("#invitar-instalar").is_visible(), "con mouse no se interrumpe con la invitación"
