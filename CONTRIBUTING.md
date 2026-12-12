@@ -40,6 +40,13 @@ La CI revisa el formato en cada PR a `Dev`. Si un commit no lo cumple: `git reba
 
 ## Cómo sale una versión
 
+Antes, una sola vez: la versión `v1.0.0` (lo publicado al empezar a versionar) se etiqueta a mano sobre
+el merge que trae este flujo a `Dev` (`gh release create v1.0.0 --target <commit> ...`). Así
+release-please tiene desde dónde contar, y existe un tag anterior al que volver. Para que la acción
+pueda abrir su PR, en GitHub: Settings → Actions → General → «Allow GitHub Actions to create and
+approve pull requests».
+
+
 1. Se mergea un PR a `Dev`.
 2. La acción **Versión** (`.github/workflows/version.yml`) abre o actualiza el PR
    `chore: versión X.Y.Z`, con el número nuevo en `radar/version.py` y la sección del
@@ -49,4 +56,4 @@ La CI revisa el formato en cada PR a `Dev`. Si un commit no lo cumple: `git reba
 5. Si funciona, se abre el PR `Dev → main`.
 
 No edites a mano `radar/version.py`, `version.txt`, `CHANGELOG.md` ni `.release-please-manifest.json`:
-`tests/test_version.py` falla si quedan desalineados.
+`tests/test_version_archivos.py` falla si quedan desalineados (corre en la CI de cada PR).

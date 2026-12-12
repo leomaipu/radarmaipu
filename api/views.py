@@ -23,7 +23,7 @@ from tramites.models import checklist_para
 from . import buscador as buscador_mod
 from . import comercio
 
-api = NinjaAPI(title="Radar Maipú", version="0.3.0", urls_namespace="api",
+api = NinjaAPI(title="Radar Maipú", version=VERSION, urls_namespace="api",
                docs_url="/docs" if settings.DEBUG or settings.RADAR["API_DOCS_PUBLICA"] else None,
                description="Informe orientativo de factibilidad y datos territoriales de Maipú.")
 

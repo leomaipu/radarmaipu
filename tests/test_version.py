@@ -1,29 +1,8 @@
-"""La versión vive en un solo número que release-please sube; si se desalinea o no se ve, falla."""
-import json
-from pathlib import Path
-
+"""La versión se ve donde corresponde. La alineación con release-please: tests/test_version_archivos.py."""
 import pytest
 from django.test import Client
 
 from radar.version import VERSION
-
-RAIZ = Path(__file__).resolve().parents[1]
-# Dentro de la imagen solo está radar/version.py (los archivos de release-please no se copian).
-fuera_de_la_imagen = pytest.mark.skipif(not (RAIZ / ".release-please-manifest.json").is_file(),
-                                        reason="sin archivos de release-please (dentro de la imagen)")
-
-
-@fuera_de_la_imagen
-def test_coincide_con_el_manifiesto_y_version_txt():
-    assert json.loads((RAIZ / ".release-please-manifest.json").read_text(encoding="utf-8"))["."] == VERSION
-    assert (RAIZ / "version.txt").read_text(encoding="utf-8").strip() == VERSION
-
-
-@fuera_de_la_imagen
-def test_release_please_sube_radar_version():
-    config = json.loads((RAIZ / "release-please-config.json").read_text(encoding="utf-8"))
-    assert {"type": "generic", "path": "radar/version.py"} in config["packages"]["."]["extra-files"]
-    assert "# x-release-please-version" in (RAIZ / "radar" / "version.py").read_text(encoding="utf-8")
 
 
 def test_es_semantica():

@@ -29,3 +29,15 @@ jobs:
             echo "$malos"
             exit 1
           fi
+
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: radar/version.py, version.txt, manifiesto y CHANGELOG alineados
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pytest==8.4.2
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:django -p no:cacheprovider -o addopts="" tests/test_version_archivos.py

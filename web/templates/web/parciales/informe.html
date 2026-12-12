@@ -49,7 +49,7 @@
 
 
   {% if c and c.total is None %}<p class="sutil">El comercio cercano no está disponible por ahora.</p>{% endif %}
-  <p class="fecha sutil">Generado el {{ inf.fecha_generacion|slice:":10" }} · versión {{ inf.version_informe }}<span class="solo-impresion"> · <span data-impreso-url></span></span></p>
+  <p class="fecha sutil">Generado el {{ inf.fecha_generacion|slice:":10" }} · formato del informe {{ inf.version_informe }}<span class="solo-impresion"> · <span data-impreso-url></span></span></p>
   {{ puntos|json_script:"puntos-comercio" }}
 </article>
 {% endwith %}
