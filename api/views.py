@@ -16,6 +16,7 @@ from ninja.errors import HttpError
 from nucleo import geocode, informe as informe_mod, prc_config, prc_gis
 from nucleo.busqueda import buscar_calles
 from nucleo.dominios import cargar as dominios
+from radar.version import VERSION
 from territorio.models import Barrio, CargaGIS, Calle, Patente
 from tramites.models import checklist_para
 
@@ -55,6 +56,7 @@ def health(request):
     ultima = CargaGIS.objects.first()
     return {
         "ok": True,
+        "version": VERSION,
         "carga": ultima.fase if ultima else "sin_cargas",
         "ultima_carga": ultima.fin.isoformat() if ultima and ultima.fin else None,
         "calles": Calle.objects.count(),

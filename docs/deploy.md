@@ -26,9 +26,13 @@ Internet ─► HAProxy (TLS comodín, HSTS, IPs de admin) ─► 127.0.0.1:8604
 
 ## Publicar una versión
 
+Se publica siempre un **tag** (`vX.Y.Z`, ver CONTRIBUTING.md), nunca un commit suelto. El archivo se
+sigue llamando con el commit del tag, que es lo que espera `14-app-radar.sh`.
+
 ```bash
-# En el repositorio (git archive toma HEAD: el código debe estar commiteado)
-git archive --format=tar.gz --prefix=radarmaipu/ -o radarmaipu-$(git rev-parse --short HEAD).tar.gz HEAD
+# En el repositorio. Ej.: VERSION=v1.1.0
+git fetch --tags && COMMIT=$(git rev-parse --short "$VERSION^{commit}")
+git archive --format=tar.gz --prefix=radarmaipu/ -o radarmaipu-$COMMIT.tar.gz "$VERSION"
 scp radarmaipu-<commit>.tar.gz deploy/servidor/14-app-radar.sh maiproject:maiproject-scripts/
 # En el servidor
 cd ~/maiproject-scripts && sudo bash 14-app-radar.sh radarmaipu-<commit>.tar.gz | tee salida-14-$(date +%F).txt

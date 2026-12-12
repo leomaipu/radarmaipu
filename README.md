@@ -54,6 +54,13 @@ python -m venv .venv-e2e && .venv-e2e/bin/pip install playwright pytest
 .venv-e2e/bin/python -m pytest tests_e2e -p no:django -o addopts=""
 ```
 
+## Versiones y ramas
+
+Se trabaja en una rama propia y se integra por PR a `Dev`. Las versiones (`vX.Y.Z`) las arma
+release-please a partir de los mensajes de commit (Conventional Commits); se publica el tag y, probado,
+pasa a `main`. Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). La versión publicada se ve en
+«Cómo funciona» y en `GET /api/health`.
+
 ## Producción
 
 La imagen (`Containerfile`) corre gunicorn y sirve los estáticos con whitenoise (nombres con hash, caché inmutable). Variables de entorno:
