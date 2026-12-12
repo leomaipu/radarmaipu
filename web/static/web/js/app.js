@@ -526,6 +526,7 @@
       if (dir && estado.dir && !estado.dir.endsWith("…")) { $("span", dir).textContent = estado.dir; dir.hidden = false; }
       inf.focus({ preventScroll: true });
       anunciar(`Resultado: ${inf.querySelector(".veredicto__titulo").textContent}. ${inf.querySelector(".veredicto__giro").textContent}.`);
+      document.dispatchEvent(new CustomEvent("radar:informe"));
     }
     cuerpo.scrollTop = 0;
   });
@@ -731,14 +732,7 @@
   $(".buscador").addEventListener("submit", (e) => e.preventDefault());
   // En desarrollo los estáticos no llevan hash: el service worker serviría versiones viejas.
   if ("serviceWorker" in navigator && !cfg.debug) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
-  let instalacion = null;
-  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); instalacion = e; $("#btn-instalar").hidden = false; });
-  $("#btn-instalar").addEventListener("click", async () => {
-    if (!instalacion) return;
-    instalacion.prompt();
-    await instalacion.userChoice;
-    instalacion = null; $("#btn-instalar").hidden = true;
-  });
+  // Instalar la app (Android, computador, iPhone y iPad): web/js/instalar.js, que escucha "radar:informe".
 
   /* ——— Arranque: restaurar desde la URL ——— */
   detalleMunicipal();
