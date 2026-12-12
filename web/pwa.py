@@ -22,7 +22,7 @@ _TAMANO = re.compile(r"^\d{2,4}x\d{2,4}$")
 
 
 class ConfiguracionPWAInvalida(ValueError):
-    """config/pwa.json no tiene la forma esperada: se avisa al arrancar, no en el teléfono del vecino."""
+    """config/pwa.json no tiene la forma esperada: lo avisa `manage.py check` (web.E001), no el teléfono del vecino."""
 
 
 def _exigir(condicion: bool, mensaje: str) -> None:
@@ -41,14 +41,17 @@ def validar(cfg: dict) -> dict:
     iconos = cfg.get("iconos")
     _exigir(isinstance(iconos, list) and len(iconos) > 0, "faltan «iconos»")
     for i in iconos:
+        _exigir(isinstance(i, dict), "cada ícono debe ser un objeto con «archivo» y «tamano»")
         _exigir(isinstance(i.get("archivo"), str) and bool(_TAMANO.match(str(i.get("tamano", "")))),
                 "cada ícono necesita «archivo» y «tamano» (ej. 192x192)")
         _exigir(i.get("proposito", "any") in PROPOSITOS, f"«proposito» debe ser uno de {sorted(PROPOSITOS)}")
-    apple = cfg.get("icono_apple") or {}
+    apple = cfg.get("icono_apple")
+    _exigir(isinstance(apple, dict), "falta «icono_apple» con «archivo» y «tamano»")
     _exigir(isinstance(apple.get("archivo"), str) and bool(_TAMANO.match(str(apple.get("tamano", "")))),
             "falta «icono_apple» con «archivo» y «tamano»")
     _exigir(cfg.get("barra_estado_ios", "default") in BARRAS_IOS, f"«barra_estado_ios» debe ser uno de {sorted(BARRAS_IOS)}")
-    invitacion = cfg.get("invitacion") or {}
+    invitacion = cfg.get("invitacion")
+    _exigir(isinstance(invitacion, dict), "falta «invitacion»")
     _exigir(isinstance(invitacion.get("clave_descarte"), str) and invitacion["clave_descarte"] != "",
             "falta «invitacion.clave_descarte»")
     dias = invitacion.get("dias_de_silencio")

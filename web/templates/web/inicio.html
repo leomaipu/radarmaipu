@@ -152,6 +152,16 @@
       <!-- PASO 3 -->
       <div class="paso" id="paso-3" data-paso="3" hidden>
         <div id="resultado" aria-busy="false"></div>
+        {# Invitación a instalar: al final del resultado, en el flujo del panel (no tapa el mapa ni sus controles). #}
+        <aside class="invitar" id="invitar-instalar" aria-labelledby="invitar-titulo" hidden>
+          <img class="invitar__icono" src="{% static PWA.icono_apple.archivo %}" alt="" width="44" height="44">
+          <p class="invitar__texto"><strong id="invitar-titulo">Instala {{ PWA.nombre_corto }}</strong>
+            <span>Ábrelo desde tu inicio, como una app.</span></p>
+          <button class="boton boton--primario boton--chico" type="button" data-instalar>Instalar</button>
+          <button class="boton-icono boton-icono--chico" type="button" data-instalar-descartar aria-label="Ahora no">
+            <svg aria-hidden="true"><use href="#i-cerrar"/></svg>
+          </button>
+        </aside>
       </div>
     </div>
   </section>
@@ -187,7 +197,7 @@
   <h2 class="titulo titulo--chico" id="instalar-guia-titulo">Tenlo a un toque, <em>como una app</em></h2>
   <ol class="como como--instalar">
     <li><span class="instalar-paso" aria-hidden="true"><svg><use href="#i-ios-compartir"/></svg></span>
-      <div><strong>Toca Compartir.</strong> Es el cuadrado con una flecha hacia arriba, en la barra del navegador. Si no lo ves, toca primero <span class="tecla" aria-label="el menú de tres puntos">···</span>.</div></li>
+      <div><strong>Toca Compartir.</strong> Es el cuadrado con una flecha hacia arriba, en la barra del navegador. Si no lo ves, toca primero <span class="tecla" role="img" aria-label="el menú de tres puntos">···</span>.</div></li>
     <li><span class="instalar-paso" aria-hidden="true"><svg><use href="#i-agregar"/></svg></span>
       <div><strong>Elige «Agregar a inicio».</strong> Si no aparece, desliza la lista hacia arriba.</div></li>
     <li><span class="instalar-paso" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
@@ -203,16 +213,6 @@
   <p>El Plan Regulador permite algunos giros solo hasta cierto tamaño (escala básica, menor, mediana o mayor). La escala depende de la cantidad de personas que puede recibir el local y de sus estacionamientos (art. 2.1.36 de la Ordenanza General de Urbanismo y Construcciones).</p>
   <p>Un almacén o una peluquería de barrio suelen ser de escala básica. Si no lo sabes, deja <strong>«No lo sé»</strong>: revisaremos las escalas básica, menor y mediana.</p>
 </dialog>
-
-<aside class="invitar" id="invitar-instalar" aria-labelledby="invitar-titulo" hidden>
-  <img class="invitar__icono" src="{% static PWA.icono_apple.archivo %}" alt="" width="44" height="44">
-  <p class="invitar__texto"><strong id="invitar-titulo">Instala {{ PWA.nombre_corto }}</strong>
-    <span>Ábrelo desde tu inicio, como una app.</span></p>
-  <button class="boton boton--primario boton--chico" type="button" data-instalar>Instalar</button>
-  <button class="boton-icono boton-icono--chico" type="button" data-instalar-descartar aria-label="Ahora no">
-    <svg aria-hidden="true"><use href="#i-cerrar"/></svg>
-  </button>
-</aside>
 
 {{ config_js|json_script:"config-radar" }}
 {{ PWA_NAVEGADOR|json_script:"config-instalar" }}

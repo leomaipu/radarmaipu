@@ -4,8 +4,9 @@
    - iPhone y iPad: Safari no tiene ese aviso ni un diálogo propio; se instala a mano desde Compartir →
      «Agregar a inicio». El botón abre una guía con esos pasos.
    - Ya instalada (se abrió desde el ícono), no se ofrece nada.
-   Además, una invitación discreta aparece una sola vez, después del primer resultado (cuando el vecino ya
-   vio para qué sirve), solo en pantallas táctiles. «Ahora no» la silencia unos días (config/pwa.json).
+   Además, una invitación discreta aparece al final del primer resultado de la visita (cuando el vecino ya
+   vio para qué sirve), solo en pantallas táctiles. Tocar «Instalar» o «Ahora no» la silencia unos días
+   (config/pwa.json): en iPhone no hay forma de saber si se terminó de instalar desde Safari.
    No depende de app.js: escucha el evento "radar:informe" que este emite. Datos en #config-instalar. */
 (() => {
   "use strict";
@@ -53,6 +54,7 @@
       return;
     }
     if (esIOS && guia) {
+      guardarDescarte();  // vio los pasos: no se le vuelve a invitar en unos días
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());  // p. ej. "Cómo funciona"
       guia.showModal();
     }

@@ -163,3 +163,31 @@ def test_escritorio_no_invita(navegador):
         assert not pg.locator("#invitar-instalar").is_visible(), "con mouse no se interrumpe con la invitación"
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("ancho, alto", [(320, 568), (375, 667), (390, 844), (568, 320), (844, 390)])
+def test_con_la_invitacion_visible_los_controles_del_mapa_se_pueden_tocar(navegador, ancho, alto):
+    """La invitación va en el flujo del panel: no tapa Mi ubicación, Zonas ni la leyenda (vertical y horizontal)."""
+    ctx = navegador.new_context(viewport={"width": ancho, "height": alto}, is_mobile=True, has_touch=True,
+                                locale="es-CL", user_agent=UA_IPHONE)
+    pg = ctx.new_page()
+    try:
+        pg.goto(BASE + ZH5_TALLER)
+        esperar_informe(pg)
+        pg.locator("#invitar-instalar").wait_for(state="attached")
+        assert pg.evaluate("!document.getElementById('invitar-instalar').hidden")
+        for boton in ("#btn-ubicacion", "#btn-capas"):
+            caja = pg.locator(boton).bounding_box()
+            if caja is None:  # control oculto en este tamaño por diseño
+                continue
+            centro = pg.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.id",
+                                 [caja["x"] + caja["width"] / 2, caja["y"] + caja["height"] / 2])
+            assert centro == boton[1:], f"{boton} tapado en {ancho}x{alto}"
+        pg.click("#btn-capas")
+        assert pg.locator("#leyenda").is_visible()
+        cabeza = pg.locator(".leyenda__cabeza").bounding_box()
+        quien = pg.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('.leyenda') !== null",
+                            [cabeza["x"] + 20, cabeza["y"] + cabeza["height"] / 2])
+        assert quien, f"la cabecera de la leyenda queda tapada en {ancho}x{alto}"
+    finally:
+        ctx.close()

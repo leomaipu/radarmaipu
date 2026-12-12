@@ -446,7 +446,10 @@ def test_service_worker_guarda_el_script_de_instalar(web):
     ({"iconos": []}, "iconos"),
     ({"iconos": [{"archivo": "a.png", "tamano": "grande"}]}, "tamano"),
     ({"iconos": [{"archivo": "a.png", "tamano": "192x192", "proposito": "raro"}]}, "proposito"),
+    ({"iconos": ["web/img/icon-192.png"]}, "objeto"),
     ({"icono_apple": {}}, "icono_apple"),
+    ({"icono_apple": None}, "icono_apple"),
+    ({"invitacion": None}, "invitacion"),
     ({"barra_estado_ios": "verde"}, "barra_estado_ios"),
     ({"invitacion": {"clave_descarte": "", "dias_de_silencio": 3}}, "clave_descarte"),
     ({"invitacion": {"clave_descarte": "x", "dias_de_silencio": -1}}, "dias_de_silencio"),
@@ -462,3 +465,20 @@ def test_config_pwa_invalida_se_rechaza_con_un_mensaje_claro(cambio, mensaje):
 def test_config_pwa_para_el_navegador_solo_lleva_lo_necesario():
     from web import pwa
     assert set(pwa.para_el_navegador(pwa.cargar())) == {"clave_descarte", "dias_de_silencio"}
+
+
+def test_check_de_django_avisa_si_config_pwa_es_invalida(monkeypatch, tmp_path):
+    from web import apps, pwa
+    malo = tmp_path / "pwa.json"
+    malo.write_text('{"nombre": ""}', encoding="utf-8")
+    monkeypatch.setattr(pwa, "RUTA_DEFAULT", malo)
+    monkeypatch.setattr(pwa, "cargar", lambda ruta=malo: pwa.validar(json.loads(malo.read_text(encoding="utf-8"))))
+    errores = apps.revisar_config_pwa()
+    assert [e.id for e in errores] == ["web.E001"] and "nombre" in errores[0].msg
+    malo.write_text("{no es json", encoding="utf-8")
+    assert [e.id for e in apps.revisar_config_pwa()] == ["web.E001"]
+
+
+def test_check_de_django_pasa_con_la_config_real():
+    from web import apps
+    assert apps.revisar_config_pwa() == []
