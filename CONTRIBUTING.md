@@ -40,11 +40,14 @@ La CI revisa el formato en cada PR a `Dev`. Si un commit no lo cumple: `git reba
 
 ## Cómo sale una versión
 
-Antes, una sola vez: la versión `v1.0.0` (lo publicado al empezar a versionar) se etiqueta a mano sobre
-el merge que trae este flujo a `Dev` (`gh release create v1.0.0 --target <commit> ...`). Así
-release-please tiene desde dónde contar, y existe un tag anterior al que volver. Para que la acción
-pueda abrir su PR, en GitHub: Settings → Actions → General → «Allow GitHub Actions to create and
-approve pull requests».
+Antes, una sola vez, y en este orden:
+
+1. En GitHub: Settings → Actions → General → «Allow GitHub Actions to create and approve pull
+   requests». Si no, la acción **Versión** falla al primer push a `Dev`.
+2. Fusionar a `Dev` el PR que trae este flujo, **antes** que cualquier otro cambio pendiente.
+3. Etiquetar lo publicado: `gh release create v1.0.0 --target <commit del merge del paso 2> --title v1.0.0`.
+   Así release-please tiene desde dónde contar y existe un tag anterior al que volver.
+4. Recién entonces fusionar los demás PR: sus `feat:` y `fix:` arman la 1.1.0.
 
 
 1. Se mergea un PR a `Dev`.
