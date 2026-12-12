@@ -18,6 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from api import buscador as buscador_mod
 from api.views import construir_informe
+from radar.version import VERSION
 from nucleo import geocode, prc_config
 from nucleo import informe as informe_mod
 
@@ -47,6 +48,7 @@ def inicio(request):
         "grupos": _giros_agrupados(cfg),
         "populares": [{"codigo": c, "nombre": giros[c]["nombre"]} for c in POPULARES if c in giros],
         "escalas": ESCALAS,
+        "version": VERSION,
         "config_js": {
             "tiles": settings.RADAR["TILES_URL"], "atribucion": settings.RADAR["TILES_ATTRIBUTION"],
             "tiles_ref": settings.RADAR["TILES_REFERENCIA_URL"], "tiles_max": settings.RADAR["TILES_MAX_NATIVO"],
