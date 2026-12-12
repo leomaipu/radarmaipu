@@ -204,6 +204,20 @@ def test_panel_buscar(web, monkeypatch):
     assert "direccion" not in web.get("/panel/buscar/", {"q": "pa"}).content.decode()
 
 
+def test_api_y_panel_buscan_direcciones_dentro_de_la_comuna(web, monkeypatch):
+    pedidos = []
+
+    def forward(client, q, max_resultados=5):
+        pedidos.append(q)
+        return [{"direccion": "1200 CALLE SAN JOSE, TEMPLO VOTIVO, MAIPÚ", "score": 98.2, "lon": -70.76, "lat": -33.51}]
+    monkeypatch.setattr(geocode, "forward", forward)
+    r = web.get("/api/buscar-direccion", {"q": "San José 1200"})
+    assert r.status_code == 200 and r.json()["resultados"][0]["score"] == 98.2
+    web.get("/panel/buscar/", {"q": "San José 1200"})
+    web.get("/api/buscar-direccion", {"q": "San José 1200, Maipu"})
+    assert pedidos == ["San José 1200, Maipú", "San José 1200, Maipú", "San José 1200, Maipu"]
+
+
 def test_panel_buscar_geocodificador_caido(web, monkeypatch):
     def boom(*a, **k):
         raise httpx.ConnectError("x")

@@ -8,6 +8,8 @@ from pathlib import Path
 
 import httpx
 
+from .busqueda import normalizar
+
 RUTA_SERVICIOS = Path(__file__).resolve().parent.parent / "config" / "servicios.json"
 
 
@@ -16,11 +18,25 @@ class GeocodeError(RuntimeError):
 
 
 @lru_cache(maxsize=1)
+def _config() -> dict:
+    return json.loads(RUTA_SERVICIOS.read_text(encoding="utf-8"))["geocodificador"]
+
+
+@lru_cache(maxsize=1)
 def base_url() -> str:
     env = os.environ.get("RM_GEOCODER_URL")
     if env:
         return env.rstrip("/")
-    return json.loads(RUTA_SERVICIOS.read_text(encoding="utf-8"))["geocodificador"]["base"].rstrip("/")
+    return _config()["base"].rstrip("/")
+
+
+def con_comuna(texto: str) -> str:
+    """'San José 1200' -> 'San José 1200, Maipú'. Sin la comuna, el localizador no encuentra muchas direcciones.
+    No la repite si el texto ya la nombra (con o sin tilde)."""
+    comuna = _config()["comuna"]
+    if normalizar(comuna) in normalizar(texto):
+        return texto
+    return f"{texto}, {comuna}"
 
 
 def _check(data: dict) -> None:
