@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/leomaipu/radarmaipu/compare/v1.0.0...v1.1.0) (2026-12-12)
+
+
+### Agregado
+
+* **pwa:** instalar Radar en iPhone y iPad ([#20](https://github.com/leomaipu/radarmaipu/issues/20)) ([d151063](https://github.com/leomaipu/radarmaipu/commit/d151063c342537c9e99e464e0992f56e81f87962))
+
+
+### Corregido
+
+* **api:** buscar direcciones dentro de Maipú también desde la API ([8afd088](https://github.com/leomaipu/radarmaipu/commit/8afd08833e45b9d2eb72772ce7f11c274d6df89d))
+* hallazgos de SonarQube sin cambiar el funcionamiento ([#19](https://github.com/leomaipu/radarmaipu/issues/19)) ([2bae752](https://github.com/leomaipu/radarmaipu/commit/2bae752f10d5e2030d73a4805d1a51633331a87f))
+
 ## 1.0.0 (2026-12-12)
 
 Primera versión numerada: lo que hoy está publicado (simulador en tres pasos, informe orientativo con
