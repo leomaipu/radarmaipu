@@ -223,6 +223,14 @@ def test_manifest_service_worker_y_offline(web):
     assert web.get("/offline/").status_code == 200
 
 
+@pytest.mark.parametrize("ruta", ["/manifest.webmanifest", "/sw.js", "/offline/"])
+def test_archivos_de_la_pwa_solo_aceptan_get_y_head(web, ruta):
+    assert web.get(ruta).status_code == 200
+    assert web.head(ruta).status_code == 200
+    for metodo in (web.post, web.put, web.delete):
+        assert metodo(ruta).status_code == 405
+
+
 def test_leyenda_se_sirve_desde_el_gis_y_se_guarda_en_cache(web, monkeypatch):
     from django.core.cache import cache
     cache.clear()

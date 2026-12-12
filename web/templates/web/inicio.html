@@ -122,7 +122,7 @@
         <form class="buscador" role="search">
           <label class="sr" for="q">Dirección en Maipú</label>
           <svg class="buscador__icono" aria-hidden="true"><use href="#i-buscar"/></svg>
-          <input id="q" name="q" type="search" autocomplete="street-address" enterkeyhint="search"
+          <input id="q" name="q" type="search" autocomplete="address-line1" enterkeyhint="search"
                  placeholder="Ej: Av. Pajaritos 1912" minlength="3" maxlength="150"
                  hx-get="{% url 'web:panel_buscar' %}" hx-trigger="input changed delay:400ms, search"
                  hx-target="#resultados-busqueda" hx-indicator="#buscando" aria-controls="resultados-busqueda">

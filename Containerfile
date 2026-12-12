@@ -12,6 +12,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --require-hashes -r requirements.txt
 
+# Copia el proyecto completo: las pruebas corren dentro de la imagen antes de publicar (deploy/servidor).
+# Lo que nunca debe entrar (.git, entornos, secretos locales, salidas de pruebas) está en .containerignore.
 COPY . .
 RUN DJANGO_SECRET_KEY=build python manage.py collectstatic --noinput \
  && groupadd -g 10001 app && useradd -u 10001 -g app -M -s /usr/sbin/nologin app
