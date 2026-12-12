@@ -1,0 +1,23 @@
+name: imagen
+
+# El Containerfile copia de forma explícita lo que la app necesita. Esta revisión corre sobre el código (dentro
+# de la imagen no se puede ver lo que falta copiar): falla si aparece una carpeta o un script que no se copia.
+on:
+  pull_request:
+    branches: [Dev]
+
+permissions:
+  contents: read
+
+jobs:
+  contenido:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: lo que copia el Containerfile
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pytest==8.4.2
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:django -p no:cacheprovider -o addopts="" tests/test_imagen.py

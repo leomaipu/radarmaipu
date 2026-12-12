@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from api import buscador as buscador_mod
 from api.views import construir_informe
@@ -98,7 +98,9 @@ def panel_informe(request):
     })
 
 
-@csrf_exempt  # solo lectura: no cambia estado. POST para que el texto del vecino no quede en URLs ni logs.
+# Sin CSRF a propósito: es de solo lectura (no cambia estado ni usa sesión o cookies), y va por POST solo para que
+# el texto del vecino no quede en URLs ni registros. Un sitio ajeno que la llame no obtiene ni cambia nada.
+@csrf_exempt  # NOSONAR (python:S4502): revisado, ver el comentario de arriba
 @require_POST
 def panel_sugerir_giro(request):
     """Sugerencias de giro para una descripción libre. Radar no guarda la consulta."""
@@ -187,6 +189,7 @@ def panel_calles(request):
     return JsonResponse({"radio_m": RADIO_CALLES_M, "calles": calles})
 
 
+@require_safe
 @cache_control(max_age=3600)
 def manifest(request):
     datos = {
@@ -217,6 +220,7 @@ ARCHIVOS_SW = ["web/css/app.css", "web/js/app.js", "web/vendor/leaflet/leaflet.j
                "web/fonts/rubik-latin-700-normal.woff2", "web/fonts/rubik-latin-800-normal.woff2"]
 
 
+@require_safe
 def service_worker(request):
     """Se sirve desde la raíz para que su alcance sea todo el sitio. La versión cambia con los archivos."""
     archivos = [static(a) for a in ARCHIVOS_SW]
@@ -228,6 +232,7 @@ def service_worker(request):
     return r
 
 
+@require_safe
 def offline(request):
     return render(request, "web/offline.html")
 
