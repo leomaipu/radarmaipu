@@ -195,3 +195,32 @@ def test_con_la_invitacion_visible_los_controles_del_mapa_se_pueden_tocar(navega
         assert quien, f"la cabecera de la leyenda queda tapada en {ancho}x{alto}"
     finally:
         ctx.close()
+
+
+def test_el_foco_no_se_pierde_al_cerrar_la_invitacion_ni_la_guia(iphone):
+    iphone.goto(BASE + ZH5_TALLER)
+    esperar_informe(iphone)
+    iphone.locator("#invitar-instalar").wait_for(state="visible", timeout=5000)
+    iphone.click("#invitar-instalar [data-instalar]")
+    iphone.click("#instalar-guia >> text=Entendido")
+    assert iphone.evaluate("document.activeElement.id") == "informe"
+    iphone.evaluate("localStorage.clear()")
+    iphone.reload()
+    esperar_informe(iphone)
+    iphone.locator("#invitar-instalar").wait_for(state="visible", timeout=5000)
+    iphone.click("[data-instalar-descartar]")
+    assert iphone.evaluate("document.activeElement.id") == "informe"
+
+
+def test_la_tarjeta_se_ajusta_al_ancho_del_panel_en_horizontal(navegador):
+    ctx = navegador.new_context(viewport={"width": 568, "height": 320}, is_mobile=True, has_touch=True,
+                                locale="es-CL", user_agent=UA_IPHONE)
+    pg = ctx.new_page()
+    try:
+        pg.goto(BASE + ZH5_TALLER)
+        esperar_informe(pg)
+        pg.locator("#invitar-instalar").wait_for(state="visible", timeout=5000)
+        caja = pg.locator("#invitar-instalar").bounding_box()
+        assert caja["height"] < 110, f"la tarjeta mide {caja['height']} px de alto en horizontal angosto"
+    finally:
+        ctx.close()

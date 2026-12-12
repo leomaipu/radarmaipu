@@ -40,7 +40,14 @@
     const visible = puedeInstalar();
     botones.forEach((b) => { if (!b.closest("#invitar-instalar")) b.hidden = !visible; });
   }
-  function esconderInvitacion() { if (invitacion) invitacion.hidden = true; }
+  function esconderInvitacion() {
+    if (!invitacion || invitacion.hidden) return;
+    // El foco no se pierde en <body>: vuelve al resultado, que es donde estaba la invitación.
+    const teniaFoco = invitacion.contains(document.activeElement);
+    invitacion.hidden = true;
+    const informe = document.getElementById("informe");
+    if (teniaFoco && informe) informe.focus({ preventScroll: true });
+  }
 
   async function instalar() {
     esconderInvitacion();
