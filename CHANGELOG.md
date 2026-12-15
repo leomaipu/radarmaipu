@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/leomaipu/radarmaipu/compare/v1.1.0...v1.1.1) (2026-12-15)
+
+
+### Corregido
+
+* **deploy:** scheduled tasks as systemd timers with Persistent=true ([#22](https://github.com/leomaipu/radarmaipu/issues/22)) ([180689f](https://github.com/leomaipu/radarmaipu/commit/180689f3bd04bb396cfb77c4bd6728c1a7e9eb99))
+
 ## [1.1.0](https://github.com/leomaipu/radarmaipu/compare/v1.0.0...v1.1.0) (2026-12-12)
 
 
