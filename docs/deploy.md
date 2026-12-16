@@ -34,9 +34,25 @@ sigue llamando con el commit del tag, que es lo que espera `14-app-radar.sh`.
 git fetch --tags && COMMIT=$(git rev-parse --short "$VERSION^{commit}")
 git archive --format=tar.gz --prefix=radarmaipu/ -o radarmaipu-$COMMIT.tar.gz "$VERSION"
 scp radarmaipu-<commit>.tar.gz deploy/servidor/14-app-radar.sh maiproject:maiproject-scripts/
-# En el servidor
-cd ~/maiproject-scripts && sudo bash 14-app-radar.sh radarmaipu-<commit>.tar.gz | tee salida-14-$(date +%F).txt
+# En el servidor (con el buscador semántico activo: ver "Ollama" más abajo)
+cd ~/maiproject-scripts && sudo RADAR_OLLAMA=si \
+  RADAR_OLLAMA_IMG=ollama/ollama:0.40.17@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754 \
+  bash 14-app-radar.sh radarmaipu-<commit>.tar.gz | tee salida-14-$(date +%F).txt
 ```
+
+### Ollama: no olvidar las variables
+
+En QA el buscador de giros corre en modo semántico con el contenedor `maipu-radar-ollama`. **Cada publicación debe
+llevar `RADAR_OLLAMA=si` y `RADAR_OLLAMA_IMG`** (versión y digest fijos, como arriba). Si se omiten, el script quita
+el contenedor de Ollama y `RM_OLLAMA_URL` queda vacío: la app sigue funcionando, pero el buscador cae al modo
+léxico sin avisar (pasó el 2026-12-16). Los modelos viven en `/maipu/data/radar-ollama` y no se borran.
+
+- Para cambiar de versión de Ollama, tomar el digest con
+  `docker buildx imagetools inspect ollama/ollama:X.Y.Z` y actualizar este ejemplo.
+- Opcionales: `RADAR_OLLAMA_MODELO` (por defecto `paraphrase-multilingual`), `RADAR_OLLAMA_CPUS` (1),
+  `RADAR_OLLAMA_MEM` y `RADAR_OLLAMA_KEEP_ALIVE` (salen del paquete según `semantico.activo`).
+- Comprobar después: `sudo docker ps --filter name=maipu-radar-ollama` y
+  `sudo grep RM_OLLAMA_URL /opt/maiproject/apps/radar/secretos/app.env` (debe decir `http://ollama:11434`).
 
 El script se detiene **sin tocar lo publicado** si la versión trae una `SECRET_KEY` escrita, un
 `.env`, recursos de CDN en las plantillas, dependencias sin hashes, una imagen que corre como root,
@@ -50,7 +66,7 @@ Por defecto todo el sitio responde solo a las IPs de administración (`/etc/hapr
 Abrirlo a Internet es una decisión del municipio:
 
 ```bash
-sudo RADAR_SOLO_IPS=no bash 14-app-radar.sh radarmaipu-<commit>.tar.gz
+sudo RADAR_SOLO_IPS=no RADAR_OLLAMA=si RADAR_OLLAMA_IMG=<la de arriba> bash 14-app-radar.sh radarmaipu-<commit>.tar.gz
 ```
 
 `/admin/` (checklist de Rentas) y `/api/docs` quedan siempre restringidos a esas IPs.
