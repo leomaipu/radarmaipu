@@ -196,8 +196,13 @@ def test_filtro_de_tipo_de_patente(pagina):
     pagina.evaluate("window.dispatchEvent(new Event('resize'))")
     b = pagina.locator("[data-filtro-patentes] [data-categoria='comercial']")
     assert b.get_attribute("aria-pressed") == "true"
-    assert pagina.get_attribute("[data-categoria='ambulante']", "aria-pressed") == "false"
-    assert pagina.locator("#mapa .marca--ambulante").count() == 0
+    # El filtro de una categoría solo aparece si hay patentes de ella cerca. En el catastro casi no hay ambulantes
+    # (1 en toda la comuna en dic. 2026), así que se revisa solo si aparece; que parta oculto lo cubre
+    # tests/test_comercio_cercano.py con la configuración.
+    amb = pagina.locator("[data-filtro-patentes] [data-categoria='ambulante']")
+    if amb.count():
+        assert amb.get_attribute("aria-pressed") == "false"
+        assert pagina.locator("#mapa .marca--ambulante").count() == 0
     b.click()
     assert b.get_attribute("aria-pressed") == "false"
     assert pagina.locator("#mapa .marca--comercial").count() == 0
