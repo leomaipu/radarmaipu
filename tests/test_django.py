@@ -204,6 +204,20 @@ def test_panel_buscar(web, monkeypatch):
     assert "direccion" not in web.get("/panel/buscar/", {"q": "pa"}).content.decode()
 
 
+def test_api_y_panel_buscan_direcciones_dentro_de_la_comuna(web, monkeypatch):
+    pedidos = []
+
+    def forward(client, q, max_resultados=5):
+        pedidos.append(q)
+        return [{"direccion": "1200 CALLE SAN JOSE, TEMPLO VOTIVO, MAIPÚ", "score": 98.2, "lon": -70.76, "lat": -33.51}]
+    monkeypatch.setattr(geocode, "forward", forward)
+    r = web.get("/api/buscar-direccion", {"q": "San José 1200"})
+    assert r.status_code == 200 and r.json()["resultados"][0]["score"] == 98.2
+    web.get("/panel/buscar/", {"q": "San José 1200"})
+    web.get("/api/buscar-direccion", {"q": "San José 1200, Maipu"})
+    assert pedidos == ["San José 1200, Maipú", "San José 1200, Maipú", "San José 1200, Maipu"]
+
+
 def test_panel_buscar_geocodificador_caido(web, monkeypatch):
     def boom(*a, **k):
         raise httpx.ConnectError("x")
@@ -221,6 +235,14 @@ def test_manifest_service_worker_y_offline(web):
     assert sw["Content-Type"].startswith("application/javascript") and sw["Cache-Control"] == "no-cache"
     assert "/offline/" in cuerpo and '"/api/"' in cuerpo
     assert web.get("/offline/").status_code == 200
+
+
+@pytest.mark.parametrize("ruta", ["/manifest.webmanifest", "/sw.js", "/offline/"])
+def test_archivos_de_la_pwa_solo_aceptan_get_y_head(web, ruta):
+    assert web.get(ruta).status_code == 200
+    assert web.head(ruta).status_code == 200
+    for metodo in (web.post, web.put, web.delete):
+        assert metodo(ruta).status_code == 405
 
 
 def test_leyenda_se_sirve_desde_el_gis_y_se_guarda_en_cache(web, monkeypatch):
@@ -378,3 +400,99 @@ def test_nombre_de_calle_como_letrero():
 def test_calles_cercanas_rechaza_puntos_invalidos(params):
     from django.test import Client
     assert Client().get("/panel/calles/", params).status_code == 400
+
+
+# ——— Web progresiva: instalable en Android, computador, iPhone y iPad (config/pwa.json) ———
+
+def test_manifiesto_sale_de_config_pwa(web):
+    from web import pwa
+    cfg = pwa.cargar()
+    m = json.loads(web.get("/manifest.webmanifest").content)
+    assert m["name"] == cfg["nombre"] and m["short_name"] == cfg["nombre_corto"]
+    assert m["theme_color"] == cfg["color_tema"] and m["background_color"] == cfg["color_fondo"]
+    assert m["start_url"] == cfg["url_inicio"] and m["scope"] == cfg["alcance"]
+    assert len(m["icons"]) == len(cfg["iconos"])
+
+
+def test_iconos_de_la_pwa_existen_y_tienen_el_tamano_declarado():
+    from django.conf import settings
+
+    from web import pwa
+    cfg = pwa.cargar()
+    raiz = settings.BASE_DIR / "web" / "static"
+    for icono in [*cfg["iconos"], cfg["icono_apple"]]:
+        ruta = raiz / icono["archivo"]
+        assert ruta.is_file(), icono["archivo"]
+        cabecera = ruta.read_bytes()[:24]  # PNG: ancho y alto en los bytes 16 a 24
+        assert cabecera[:8] == b"\x89PNG\r\n\x1a\n"
+        ancho, alto = int.from_bytes(cabecera[16:20], "big"), int.from_bytes(cabecera[20:24], "big")
+        assert f"{ancho}x{alto}" == icono["tamano"], icono["archivo"]
+
+
+def test_head_trae_lo_que_el_iphone_necesita_para_instalar(web):
+    html = web.get("/").content.decode()
+    assert 'rel="apple-touch-icon" sizes="180x180"' in html and "apple-touch-icon" in html
+    assert '<meta name="apple-mobile-web-app-capable" content="yes">' in html
+    assert '<meta name="apple-mobile-web-app-title" content="Radar Maipú">' in html
+    assert 'name="apple-mobile-web-app-status-bar-style" content="default"' in html
+    assert '<meta name="theme-color" content="#ffffff">' in html
+
+
+def test_inicio_ofrece_instalar_y_guia_para_iphone(web):
+    html = web.get("/").content.decode()
+    assert 'id="instalar-guia"' in html and "Agregar a inicio" in html
+    assert 'id="invitar-instalar"' in html and "data-instalar-descartar" in html
+    assert html.count("data-instalar ") + html.count("data-instalar>") >= 2  # botón del diálogo y de la invitación
+    assert 'id="config-instalar"' in html and "web/js/instalar" in html
+    assert "<script>" not in html  # sin JavaScript en línea (CSP): los datos van con json_script
+
+
+def test_service_worker_guarda_el_script_de_instalar(web):
+    assert "web/js/instalar" in web.get("/sw.js").content.decode()
+
+
+@pytest.mark.parametrize("cambio, mensaje", [
+    ({"nombre": ""}, "nombre"),
+    ({"url_inicio": "https://otro.sitio/"}, "url_inicio"),
+    ({"url_inicio": "//otro.sitio/"}, "url_inicio"),
+    ({"modo": "ventana"}, "modo"),
+    ({"color_tema": "blanco"}, "color_tema"),
+    ({"iconos": []}, "iconos"),
+    ({"iconos": [{"archivo": "a.png", "tamano": "grande"}]}, "tamano"),
+    ({"iconos": [{"archivo": "a.png", "tamano": "192x192", "proposito": "raro"}]}, "proposito"),
+    ({"iconos": ["web/img/icon-192.png"]}, "objeto"),
+    ({"icono_apple": {}}, "icono_apple"),
+    ({"icono_apple": None}, "icono_apple"),
+    ({"invitacion": None}, "invitacion"),
+    ({"barra_estado_ios": "verde"}, "barra_estado_ios"),
+    ({"invitacion": {"clave_descarte": "", "dias_de_silencio": 3}}, "clave_descarte"),
+    ({"invitacion": {"clave_descarte": "x", "dias_de_silencio": -1}}, "dias_de_silencio"),
+    ({"invitacion": {"clave_descarte": "x", "dias_de_silencio": True}}, "dias_de_silencio"),
+])
+def test_config_pwa_invalida_se_rechaza_con_un_mensaje_claro(cambio, mensaje):
+    from web import pwa
+    cfg = {**copy.deepcopy(pwa.cargar()), **cambio}
+    with pytest.raises(pwa.ConfiguracionPWAInvalida, match=mensaje):
+        pwa.validar(cfg)
+
+
+def test_config_pwa_para_el_navegador_solo_lleva_lo_necesario():
+    from web import pwa
+    assert set(pwa.para_el_navegador(pwa.cargar())) == {"clave_descarte", "dias_de_silencio"}
+
+
+def test_check_de_django_avisa_si_config_pwa_es_invalida(monkeypatch, tmp_path):
+    from web import apps, pwa
+    malo = tmp_path / "pwa.json"
+    malo.write_text('{"nombre": ""}', encoding="utf-8")
+    monkeypatch.setattr(pwa, "RUTA_DEFAULT", malo)
+    monkeypatch.setattr(pwa, "cargar", lambda ruta=malo: pwa.validar(json.loads(malo.read_text(encoding="utf-8"))))
+    errores = apps.revisar_config_pwa()
+    assert [e.id for e in errores] == ["web.E001"] and "nombre" in errores[0].msg
+    malo.write_text("{no es json", encoding="utf-8")
+    assert [e.id for e in apps.revisar_config_pwa()] == ["web.E001"]
+
+
+def test_check_de_django_pasa_con_la_config_real():
+    from web import apps
+    assert apps.revisar_config_pwa() == []

@@ -6,7 +6,7 @@ Simulador web progresivo (PWA) para vecinos y vecinas que quieren emprender. Mue
 
 | Capa | Tecnología |
 | --- | --- |
-| Backend | Django 5.2 LTS + GeoDjango, API con Django Ninja (`/api/`, documentación en `/api/docs`) |
+| Backend | Django 5.2 LTS + GeoDjango, API con Django Ninja (`/api/`, documentación en `docs/api.md` y `/api/docs`) |
 | Base de datos | PostgreSQL 16 + PostGIS 3.4 |
 | Interfaz | Plantillas Django + Leaflet 1.9 + HTMX 2, sin paso de compilación. PWA con manifest y service worker |
 | Motor normativo | `nucleo/` (Python puro, sin dependencias de Django) y reglas en `config/prc/` |
@@ -53,6 +53,13 @@ Pruebas de navegador (flujos completos en Chrome, con la app corriendo):
 python -m venv .venv-e2e && .venv-e2e/bin/pip install playwright pytest
 .venv-e2e/bin/python -m pytest tests_e2e -p no:django -o addopts=""
 ```
+
+## Versiones y ramas
+
+Se trabaja en una rama propia y se integra por PR a `Dev`. Las versiones (`vX.Y.Z`) las arma
+release-please a partir de los mensajes de commit (Conventional Commits); se publica el tag y, probado,
+pasa a `main`. Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). La versión publicada se ve en
+«Cómo funciona» y en `GET /api/health`.
 
 ## Producción
 

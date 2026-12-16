@@ -14,13 +14,15 @@ from django.urls import reverse
 from django.templatetags.static import static
 from django.views.decorators.cache import cache_control
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from api import buscador as buscador_mod
 from api.views import construir_informe
+from radar.version import VERSION
 from nucleo import geocode, prc_config
 from nucleo import informe as informe_mod
 
+from . import pwa
 from .presentacion import lenguaje, presentar
 
 ESCALAS = [("", "No lo sé"), ("basico", "Básico"), ("menor", "Menor"), ("mediano", "Mediano"), ("mayor", "Mayor")]
@@ -47,6 +49,7 @@ def inicio(request):
         "grupos": _giros_agrupados(cfg),
         "populares": [{"codigo": c, "nombre": giros[c]["nombre"]} for c in POPULARES if c in giros],
         "escalas": ESCALAS,
+        "version": VERSION,
         "config_js": {
             "tiles": settings.RADAR["TILES_URL"], "atribucion": settings.RADAR["TILES_ATTRIBUTION"],
             "tiles_ref": settings.RADAR["TILES_REFERENCIA_URL"], "tiles_max": settings.RADAR["TILES_MAX_NATIVO"],
@@ -96,7 +99,9 @@ def panel_informe(request):
     })
 
 
-@csrf_exempt  # solo lectura: no cambia estado. POST para que el texto del vecino no quede en URLs ni logs.
+# Sin CSRF a propósito: es de solo lectura (no cambia estado ni usa sesión o cookies), y va por POST solo para que
+# el texto del vecino no quede en URLs ni registros. Un sitio ajeno que la llame no obtiene ni cambia nada.
+@csrf_exempt  # NOSONAR (python:S4502): revisado, ver el comentario de arriba
 @require_POST
 def panel_sugerir_giro(request):
     """Sugerencias de giro para una descripción libre. Radar no guarda la consulta."""
@@ -115,7 +120,7 @@ def panel_buscar(request):
         return render(request, "web/parciales/buscar.html", {"resultados": [], "q": q})
     try:
         with httpx.Client() as client:
-            cands = geocode.forward(client, q if "maip" in q.lower() else f"{q}, Maipú", max_resultados=6)
+            cands = geocode.forward(client, geocode.con_comuna(q), max_resultados=6)
         error = None
     except (httpx.HTTPError, geocode.GeocodeError):
         cands, error = [], "El buscador de direcciones no responde. Puedes tocar el mapa."
@@ -185,29 +190,15 @@ def panel_calles(request):
     return JsonResponse({"radio_m": RADIO_CALLES_M, "calles": calles})
 
 
+@require_safe
 @cache_control(max_age=3600)
 def manifest(request):
-    datos = {
-        "name": "Radar Maipú · Simulador de negocio",
-        "short_name": "Radar Maipú",
-        "description": "Revisa si tu negocio es compatible con el Plan Regulador de Maipú antes de iniciar el trámite.",
-        "lang": "es-CL",
-        "start_url": "/?origen=pwa",
-        "scope": "/",
-        "display": "standalone",
-        "background_color": "#ffffff",
-        "theme_color": "#ffffff",
-        "categories": ["government", "business", "utilities"],
-        "icons": [
-            {"src": static("web/img/icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": static("web/img/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": static("web/img/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-        ],
-    }
+    datos = pwa.manifiesto(pwa.cargar(), static)
     return HttpResponse(json.dumps(datos, ensure_ascii=False), content_type="application/manifest+json")
 
 
-ARCHIVOS_SW = ["web/css/app.css", "web/js/app.js", "web/vendor/leaflet/leaflet.js", "web/vendor/leaflet/leaflet.css",
+ARCHIVOS_SW = ["web/css/app.css", "web/js/app.js", "web/js/instalar.js",
+               "web/vendor/leaflet/leaflet.js", "web/vendor/leaflet/leaflet.css",
                "web/vendor/esri-leaflet.js", "web/vendor/markercluster/leaflet.markercluster.js",
                "web/vendor/markercluster/MarkerCluster.css", "web/vendor/htmx.min.js",
                "web/img/logo-maipu.svg", "web/img/escudo-maipu.svg", "web/img/icon-192.png",
@@ -215,6 +206,7 @@ ARCHIVOS_SW = ["web/css/app.css", "web/js/app.js", "web/vendor/leaflet/leaflet.j
                "web/fonts/rubik-latin-700-normal.woff2", "web/fonts/rubik-latin-800-normal.woff2"]
 
 
+@require_safe
 def service_worker(request):
     """Se sirve desde la raíz para que su alcance sea todo el sitio. La versión cambia con los archivos."""
     archivos = [static(a) for a in ARCHIVOS_SW]
@@ -226,6 +218,7 @@ def service_worker(request):
     return r
 
 
+@require_safe
 def offline(request):
     return render(request, "web/offline.html")
 

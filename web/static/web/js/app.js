@@ -65,7 +65,7 @@
     partes = partes.map((p) => p.toLowerCase().replace(/maipu\b/g, "maipú").split(/\s+/)
       .map((w, i) => (i > 0 && MENORES.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" "));
     if (partes[0]) {
-      partes[0] = partes[0].replace(/^(\d+[a-z]?)\s+(.+)$/i, "$2 $1");
+      partes[0] = partes[0].replace(/^(\d+[a-z]?)\s+(\S.*)$/i, "$2 $1");
       partes[0] = partes[0].charAt(0).toUpperCase() + partes[0].slice(1);
     }
     return partes.slice(0, 2).join(", ");
@@ -191,7 +191,7 @@
     if (mostrar && !capaPRC) {
       capaPRC = L.esri.dynamicMapLayer({ url: cfg.prc, layers: [1, 2, 3, 4], opacity: opacidad.value / 100, f: "image" });
     }
-    if (mostrar) { capaPRC.addTo(mapa); cargarLeyenda(); } else if (capaPRC) { mapa.removeLayer(capaPRC); }
+    if (mostrar) { capaPRC.addTo(mapa); void cargarLeyenda(); } else if (capaPRC) { mapa.removeLayer(capaPRC); }
     btnCapas.classList.toggle("control--activo", mostrar);  // las zonas están en el mapa
     btnCapas.setAttribute("aria-label", mostrar ? "Zonas del Plan Regulador (en el mapa)" : "Zonas del Plan Regulador");
     verLeyenda(mostrar);
@@ -326,8 +326,8 @@
   addEventListener("popstate", (e) => {
     const q = new URLSearchParams(location.search);
     restaurando = true;
-    const lat = parseFloat(q.get("lat")), lon = parseFloat(q.get("lon"));
-    if (Number.isFinite(lat) && Number.isFinite(lon) && (lat !== estado.lat || lon !== estado.lon)) elegirPunto(lat, lon);
+    const lat = Number.parseFloat(q.get("lat")), lon = Number.parseFloat(q.get("lon"));
+    if (Number.isFinite(lat) && Number.isFinite(lon) && (lat !== estado.lat || lon !== estado.lon)) void elegirPunto(lat, lon);
     const g = q.get("giro");
     if (g && g !== estado.giro && radios.some((r) => r.value === g)) elegirGiro(g);
     const esc = q.get("escala") || "";
@@ -348,13 +348,13 @@
     }
     estado.lat = +lat.toFixed(6); estado.lon = +lon.toFixed(6); estado.frente = "";
     if (marcador) marcador.setLatLng([lat, lon]); else marcador = L.marker([lat, lon], { icon: iconoRadar, keyboard: false, interactive: false, pane: "radar" }).addTo(mapa);
-    mostrarCalles(estado.lat, estado.lon);
+    void mostrarCalles(estado.lat, estado.lon);
     if (centrar) centrarEn([lat, lon]);
     $("#elegido").hidden = false;
     $("#paso-2").classList.add("con-punto");
     $("#elegido-sub").textContent = `${estado.lat.toFixed(5)}, ${estado.lon.toFixed(5)}`;
     actualizarAcciones();
-    if (dir) mostrarDireccion(dir); else { mostrarDireccion("Buscando la dirección…"); direccionInversa(lat, lon); }
+    if (dir) mostrarDireccion(dir); else { mostrarDireccion("Buscando la dirección…"); void direccionInversa(lat, lon); }
     cambioDeConsulta();
     if (estado.giro && estado.paso === 3 && !restaurando) simular();
   }
@@ -383,7 +383,7 @@
     const cerca = marcaCercana(e.containerPoint);
     if (cerca) { abrirMarca(cerca); return; }
     if (estado.paso === 3 && informeVigente()) { confirmarMover(e.latlng); return; }
-    elegirPunto(e.latlng.lat, e.latlng.lng, null, { centrar: false });
+    void elegirPunto(e.latlng.lat, e.latlng.lng, null, { centrar: false });
     if (estado.paso === 1 && !estado.giro && !avisoLugarAntes) {
       avisoLugarAntes = true;
       avisar("Guardamos ese lugar. Primero cuéntanos qué quieres vender.");
@@ -397,7 +397,7 @@
     const p = document.createElement("p"); p.textContent = "¿Revisar este otro lugar?";
     const b = document.createElement("button");
     b.type = "button"; b.className = "boton boton--primario boton--chico"; b.textContent = "Sí, revisar aquí";
-    b.addEventListener("click", () => { mapa.closePopup(); elegirPunto(latlng.lat, latlng.lng, null, { centrar: false }); });
+    b.addEventListener("click", () => { mapa.closePopup(); void elegirPunto(latlng.lat, latlng.lng, null, { centrar: false }); });
     cont.append(p, b);
     L.popup({ className: "globo-mover", autoPanPadding: [24, 24] }).setLatLng(latlng).setContent(cont).openOn(mapa);
     b.focus({ preventScroll: true });
@@ -405,7 +405,7 @@
   $("#resultados-busqueda").addEventListener("click", (e) => {
     const b = e.target.closest(".direccion");
     if (!b) return;
-    elegirPunto(parseFloat(b.dataset.lat), parseFloat(b.dataset.lon), bonita(b.dataset.dir));
+    void elegirPunto(Number.parseFloat(b.dataset.lat), Number.parseFloat(b.dataset.lon), bonita(b.dataset.dir));
     $("#resultados-busqueda").innerHTML = "";
     $("#q").value = "";
     $("#btn-simular").focus();
@@ -414,7 +414,7 @@
     if (!navigator.geolocation) return avisar("Tu navegador no permite obtener la ubicación.");
     boton.classList.add("ocupado");
     navigator.geolocation.getCurrentPosition(
-      (p) => { boton.classList.remove("ocupado"); elegirPunto(p.coords.latitude, p.coords.longitude); },
+      (p) => { boton.classList.remove("ocupado"); void elegirPunto(p.coords.latitude, p.coords.longitude); },
       () => { boton.classList.remove("ocupado"); avisar("No pudimos obtener tu ubicación. Busca la dirección o toca el mapa."); },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
@@ -526,6 +526,7 @@
       if (dir && estado.dir && !estado.dir.endsWith("…")) { $("span", dir).textContent = estado.dir; dir.hidden = false; }
       inf.focus({ preventScroll: true });
       anunciar(`Resultado: ${inf.querySelector(".veredicto__titulo").textContent}. ${inf.querySelector(".veredicto__giro").textContent}.`);
+      document.dispatchEvent(new CustomEvent("radar:informe"));
     }
     cuerpo.scrollTop = 0;
   });
@@ -588,7 +589,7 @@
     const g = e.target.closest("[data-cambiar-giro]");
     if (g && radios.some((r) => r.value === g.dataset.cambiarGiro)) { elegirGiro(g.dataset.cambiarGiro); simular(); return; }
     if (e.target.closest("[data-reintentar]")) { simular(); return; }
-    if (e.target.closest("[data-compartir]")) { compartir(); return; }
+    if (e.target.closest("[data-compartir]")) { void compartir(); return; }
     if (e.target.closest("[data-imprimir]")) { window.print(); return; }
     const fb = e.target.closest("[data-filtro-patentes] [data-categoria]");
     if (fb) {
@@ -600,7 +601,7 @@
       return;
     }
     const s = e.target.closest(".similar");
-    if (s) { const ll = [parseFloat(s.dataset.lat), parseFloat(s.dataset.lon)]; centrarEn(ll, 18); if (!panelLateral()) altura("baja"); }
+    if (s) { const ll = [Number.parseFloat(s.dataset.lat), Number.parseFloat(s.dataset.lon)]; centrarEn(ll, 18); if (!panelLateral()) altura("baja"); }
   });
 
   // Íconos del comercio cercano: color = tipo de patente, dibujo = rubro aproximado. Área táctil de 44 px.
@@ -731,19 +732,12 @@
   $(".buscador").addEventListener("submit", (e) => e.preventDefault());
   // En desarrollo los estáticos no llevan hash: el service worker serviría versiones viejas.
   if ("serviceWorker" in navigator && !cfg.debug) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
-  let instalacion = null;
-  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); instalacion = e; $("#btn-instalar").hidden = false; });
-  $("#btn-instalar").addEventListener("click", async () => {
-    if (!instalacion) return;
-    instalacion.prompt();
-    await instalacion.userChoice;
-    instalacion = null; $("#btn-instalar").hidden = true;
-  });
+  // Instalar la app (Android, computador, iPhone y iPad): web/js/instalar.js, que escucha "radar:informe".
 
   /* ——— Arranque: restaurar desde la URL ——— */
   detalleMunicipal();
   const q = new URLSearchParams(location.search);
-  const lat = parseFloat(q.get("lat")), lon = parseFloat(q.get("lon"));
+  const lat = Number.parseFloat(q.get("lat")), lon = Number.parseFloat(q.get("lon"));
   if (q.get("escala")) {
     const r = $(`input[name="escala"][value="${CSS.escape(q.get("escala"))}"]`);
     if (r) { r.checked = true; estado.escala = r.value; }
@@ -751,7 +745,7 @@
   const frenteURL = /^[A-Za-z0-9._-]{1,20}$/.test(q.get("frente_via") || "") ? q.get("frente_via") : "";
   if (q.get("giro") && radios.some((r) => r.value === q.get("giro"))) elegirGiro(q.get("giro"));
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
-    elegirPunto(lat, lon);
+    void elegirPunto(lat, lon);
     estado.frente = frenteURL;
     if (estado.giro && estado.lat !== null) { irA(3, { foco: false, historial: false }); simular(); } else irA(estado.giro ? 2 : 1, { foco: false, historial: false });
   } else {

@@ -7,3 +7,13 @@ staticfiles
 tests_e2e
 *.pyc
 *.tar.gz
+# Nunca dentro de la imagen: secretos locales y salidas de pruebas
+.env
+.env.*
+*.env
+secretos/
+*.pem
+*.key
+.cov-out/
+coverage.xml
+.coverage

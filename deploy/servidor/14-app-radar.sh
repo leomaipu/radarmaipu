@@ -7,7 +7,7 @@
 #   - Imagen de la app: usuario 10001, solo lectura, sin capacidades, gunicorn en 127.0.0.1:8604.
 #     Necesita salida a Internet (red maipu-apps): el informe consulta el GIS municipal en vivo.
 #   - Datos del GIS (calles, barrios, patentes vigentes): carga inicial al publicar y recarga semanal
-#     (cron). Respaldo diario de la base (14 días) en /maipu/backups/postgres.
+#     (timer de systemd). Respaldo diario de la base (14 días) en /maipu/backups/postgres.
 #   - Registro DNS firmado (DNSSEC), backend en HAProxy con el certificado comodín.
 #   - HAProxy fuerza "geolocation=()" en todas las apps; aquí se permite geolocation=(self) solo para
 #     este host ("Usar mi ubicación" del simulador).
@@ -393,18 +393,62 @@ fi
 unset RADAR_ADMIN_CLAVE
 docker images --format '{{.Repository}}:{{.Tag}}' "maipu/${APP}" | grep -vx "$IMG" | xargs -r docker rmi -f >/dev/null 2>&1 || true
 
-# Recarga semanal del GIS y respaldo diario de la base (14 días)
-cat >/etc/cron.d/maipu-radar <<EOF
-# 14-app-radar.sh: Radar Maipú
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-# Lunes 14:00 hora de Chile (17 o 18 UTC según horario de verano): recarga calles, barrios y patentes desde el GIS municipal
-0 17,18 * * 1 root [ "\$(TZ=America/Santiago date +\%H)" = 14 ] && docker exec maipu-${APP} python manage.py cargar_gis >>/var/log/maipu-radar-carga.log 2>&1
-# Lunes a viernes 14:00 hora de Chile (17 o 18 UTC según horario de verano): respaldo de la base (checklist de Rentas, usuarios y datos cargados)
-0 17,18 * * 1-5 root [ "\$(TZ=America/Santiago date +\%H)" = 14 ] && umask 077 && docker exec maipu-${APP}-db pg_dump -U radar -Fc radar >${RESPALDOS}/${APP}-\$(date +\%F).dump && find ${RESPALDOS} -name '${APP}-20*.dump' -mtime +14 -delete
+# Recarga semanal del GIS y respaldo diario de la base (14 días).
+# Timers de systemd con Persistent=true: la VM se apaga de noche y, si se enciende después de la hora,
+# la tarea perdida corre al arrancar (un cron simplemente la saltaría).
+rm -f /etc/cron.d/maipu-radar
+cat >/usr/local/sbin/maipu-${APP}-tarea <<EOF
+#!/bin/bash
+# 14-app-radar.sh: tareas programadas de Radar Maipú (las llaman los timers maipu-${APP}-*)
+set -euo pipefail
+# Al encender la VM, Docker puede tardar en levantar los contenedores
+for i in \$(seq 1 60); do
+  [ "\$(docker inspect -f '{{.State.Running}}' maipu-${APP} maipu-${APP}-db 2>/dev/null | sort -u)" = true ] && break
+  sleep 5
+done
+case "\${1:-}" in
+  carga-gis) docker exec maipu-${APP} python manage.py cargar_gis ;;
+  respaldo)
+    umask 077
+    destino=${RESPALDOS}/${APP}-\$(date +%F).dump
+    docker exec maipu-${APP}-db pg_dump -U radar -Fc radar >"\$destino.tmp"
+    mv "\$destino.tmp" "\$destino"
+    find ${RESPALDOS} -name '${APP}-20*.dump' -mtime +14 -delete ;;
+  *) echo "uso: \$0 carga-gis|respaldo" >&2; exit 2 ;;
+esac
 EOF
-chmod 644 /etc/cron.d/maipu-radar
-echo "   Cron: /etc/cron.d/maipu-radar (recarga del GIS lunes 14:00, respaldo L-V 14:00, hora de Chile)"
+chmod 750 /usr/local/sbin/maipu-${APP}-tarea
+for t in carga-gis respaldo; do
+  case $t in
+    carga-gis) desc="Radar Maipú: recarga de calles, barrios y patentes desde el GIS municipal"
+               cuando="Mon *-*-* 14:00:00 America/Santiago" ;;
+    respaldo)  desc="Radar Maipú: respaldo de la base (checklist de Rentas, usuarios y datos cargados)"
+               cuando="Mon..Fri *-*-* 14:00:00 America/Santiago" ;;
+  esac
+  cat >/etc/systemd/system/maipu-${APP}-${t}.service <<EOF
+[Unit]
+Description=${desc}
+Requires=docker.service
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/maipu-${APP}-tarea ${t}
+EOF
+  cat >/etc/systemd/system/maipu-${APP}-${t}.timer <<EOF
+[Unit]
+Description=${desc}
+
+[Timer]
+OnCalendar=${cuando}
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+done
+systemctl daemon-reload
+systemctl enable --now maipu-${APP}-carga-gis.timer maipu-${APP}-respaldo.timer >/dev/null
+echo "   Timers: maipu-${APP}-carga-gis (lunes 14:00) y maipu-${APP}-respaldo (L-V 14:00), hora de Chile, Persistent=true"
 
 ###############################################################################
 echo "== 5. DNS: ${HOST} (zona firmada con DNSSEC) =="

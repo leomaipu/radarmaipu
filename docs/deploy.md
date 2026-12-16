@@ -26,9 +26,13 @@ Internet ─► HAProxy (TLS comodín, HSTS, IPs de admin) ─► 127.0.0.1:8604
 
 ## Publicar una versión
 
+Se publica siempre un **tag** (`vX.Y.Z`, ver CONTRIBUTING.md), nunca un commit suelto. El archivo se
+sigue llamando con el commit del tag, que es lo que espera `14-app-radar.sh`.
+
 ```bash
-# En el repositorio (git archive toma HEAD: el código debe estar commiteado)
-git archive --format=tar.gz --prefix=radarmaipu/ -o radarmaipu-$(git rev-parse --short HEAD).tar.gz HEAD
+# En el repositorio. Ej.: VERSION=v1.1.0
+git fetch --tags && COMMIT=$(git rev-parse --short "$VERSION^{commit}")
+git archive --format=tar.gz --prefix=radarmaipu/ -o radarmaipu-$COMMIT.tar.gz "$VERSION"
 scp radarmaipu-<commit>.tar.gz deploy/servidor/14-app-radar.sh maiproject:maiproject-scripts/
 # En el servidor
 cd ~/maiproject-scripts && sudo bash 14-app-radar.sh radarmaipu-<commit>.tar.gz | tee salida-14-$(date +%F).txt
@@ -60,17 +64,22 @@ sudo RADAR_SOLO_IPS=no bash 14-app-radar.sh radarmaipu-<commit>.tar.gz
 - Chequeo de salud: `GET /api/salud` (la app responde y la base acepta consultas).
 - Cuerpos de más de 1 MB se cortan con 413 (la app no recibe archivos).
 
-## Tareas programadas (`/etc/cron.d/maipu-radar`)
+## Tareas programadas (timers de systemd)
 
-| Cuándo | Qué |
-| --- | --- |
-| Lunes 14:00 (hora de Chile) | `cargar_gis`: recarga calles, barrios y patentes. Log en `/var/log/maipu-radar-carga.log` |
-| Lunes a viernes 14:00 (hora de Chile) | `pg_dump` de la base en `/maipu/backups/postgres/radar-AAAA-MM-DD.dump` (14 días) |
+| Timer | Cuándo (hora de Chile) | Qué |
+| --- | --- | --- |
+| `maipu-radar-carga-gis.timer` | Lunes 14:00 | `cargar_gis`: recarga calles, barrios y patentes |
+| `maipu-radar-respaldo.timer` | Lunes a viernes 14:00 | `pg_dump` de la base en `/maipu/backups/postgres/radar-AAAA-MM-DD.dump` (14 días) |
 
-La VM se apaga a las 02:00 UTC (apagado automático de Azure) y cron no recupera tareas perdidas: por eso corren en
-horario hábil. El servidor está en UTC y este cron no admite zona horaria por tarea: cada línea se programa a las
-17 y 18 UTC con la guarda `[ "$(TZ=America/Santiago date +%H)" = 14 ]`, que deja pasar solo la que cae a las 14:00
-en Chile (17 UTC en horario de verano, 18 UTC en invierno).
+Las dos llaman a `/usr/local/sbin/maipu-radar-tarea carga-gis|respaldo`, que espera a que los contenedores estén
+arriba antes de empezar. Registro: `journalctl -u maipu-radar-carga-gis` (o `-u maipu-radar-respaldo`).
+Próximas ejecuciones: `systemctl list-timers 'maipu-radar-*'`. Para correr una a mano:
+`sudo systemctl start maipu-radar-respaldo.service`.
+
+La VM se apaga a las 02:00 UTC (apagado automático de Azure). Los timers usan `Persistent=true`: si la VM estaba
+apagada a la hora programada, la tarea corre apenas se enciende (cron la saltaba). La hora se escribe con zona
+(`OnCalendar=... 14:00:00 America/Santiago`), así que el cambio de horario de verano no requiere ajustes.
+Hasta diciembre de 2026 estas tareas estaban en `/etc/cron.d/maipu-radar`; el script lo borra al instalar.
 
 ## Secretos (en `/opt/maiproject/apps/radar/secretos/`, 600)
 
