@@ -129,3 +129,10 @@ RADAR = {
     "OLLAMA_URL": os.environ.get("RM_OLLAMA_URL", ""),
     "OLLAMA_MODELO": os.environ.get("RM_OLLAMA_MODELO", ""),  # vacío: el de config/prc/buscador_giros.json
 }
+
+# Errores a GlitchTip (errores.maiproject.cl) SIN datos personales: ver radar/errores.py. Sin SENTRY_DSN no se
+# envía nada. SENTRY_ENVIRONMENT nombra el ambiente (en maiproject: maiproject-qa).
+from radar.errores import configurar as _configurar_errores  # noqa: E402
+from radar.version import VERSION as _VERSION  # noqa: E402
+
+_configurar_errores(_VERSION)
