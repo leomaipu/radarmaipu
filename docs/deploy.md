@@ -102,6 +102,11 @@ Hasta diciembre de 2026 estas tareas estaban en `/etc/cron.d/maipu-radar`; el sc
 `django_secret_key`, `db_password` (los genera el script la primera vez), `app.env`, `db.env` y
 `credenciales-admin.txt` (usuario administrador de Django; `sudo cat` para verla).
 
+`sentry_dsn` (opcional): DSN del proyecto **radar** en https://errores.maiproject.cl (GlitchTip). El script lo pasa
+a la app como `SENTRY_DSN`, con `SENTRY_ENVIRONMENT=maiproject-qa` (otro ambiente: `RADAR_ERRORES_ENTORNO=...`).
+Sin el archivo no se envía nada. La verificación final del script muestra el ambiente activo o "sin DSN".
+Qué se envía y qué no: ver "Protección de datos personales" en el README.
+
 ## Pendientes
 
 - Incluir los respaldos de `/maipu/backups/postgres/radar-*` en el respaldo externo del servidor.

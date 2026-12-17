@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0](https://github.com/leomaipu/radarmaipu/compare/v1.1.1...v1.2.0) (2026-12-17)
+
+
+### Agregado
+
+* errores a GlitchTip sin datos personales ([5c773ea](https://github.com/leomaipu/radarmaipu/commit/5c773ea2feff4adc44690ac589b744d81cfff00d))
+* errores a GlitchTip sin datos personales ([6cbb7e8](https://github.com/leomaipu/radarmaipu/commit/6cbb7e8bedb44ad1c87ff1e9cc8b31f582a95642))
+
 ## [1.1.1](https://github.com/leomaipu/radarmaipu/compare/v1.1.0...v1.1.1) (2026-12-15)
 
 
