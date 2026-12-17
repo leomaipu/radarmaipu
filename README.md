@@ -74,6 +74,7 @@ La imagen (`Containerfile`) corre gunicorn y sirve los estáticos con whitenoise
 | `RM_PRC_URL`, `RM_GEOCODER_URL`, `RM_GIS_BASE`, `RM_BARRIOS_URL` | Servicios del GIS (opcional) |
 | `RM_TILES_URL`, `RM_TILES_REFERENCIA_URL`, `RM_TILES_ATTRIBUTION`, `RM_BASE_MUNICIPAL_URL` | Mapa base (opcional; la CSP se ajusta sola) |
 | `RM_API_DOCS_PUBLICA=1` | Publicar `/api/docs` en producción (por defecto solo en desarrollo) |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Errores a GlitchTip (opcional; sin DSN no se envía nada). Ambiente por defecto: `produccion`; en maiproject, `maiproject-qa` |
 
 Despliegue en el servidor municipal (radar.maiproject.cl): ver `docs/deploy.md` y `deploy/servidor/14-app-radar.sh`.
 
@@ -91,6 +92,11 @@ La PWA exige HTTPS en producción (el service worker solo se registra en `localh
 - `direc_nego` sigue fuera hasta confirmación escrita de Jurídico.
 - Cada capa pide al servidor solo sus campos permitidos (`nucleo/loader.py`), así que los datos personales ni siquiera salen del servicio municipal.
 - Las pruebas verifican que ningún campo personal llegue a la base ni a la API (`tests/test_privacy.py`, `tests/test_loader.py`, `tests/test_django.py`, `tests/test_informe.py`).
+- Los errores que van a GlitchTip no llevan datos personales (`radar/errores.py`, probado en `tests/test_errores.py`):
+  sin variables locales, sin cuerpo ni query de la petición, sin IP ni cookies, y de `extra` solo el código HTTP
+  (Django pone ahí la petición completa, con su query); los logs van como plantilla
+  («sin respuesta para %s») y de las excepciones se envían el tipo y la traza, no su mensaje, porque una dirección
+  escrita por el vecino no se puede reconocer con un patrón. Además se tachan RUT, correos y coordenadas.
 
 ## Dominios confirmados (2026-11-03)
 

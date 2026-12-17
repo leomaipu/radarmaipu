@@ -8,5 +8,6 @@ httpx==0.28.1
 whitenoise==6.12.0
 snowballstemmer==3.0.1
 gunicorn==23.0.0
+sentry-sdk==2.71.0            # MIT: envío de errores a GlitchTip (radar/errores.py); misma versión que maireservas
 pytest==8.4.2
 pytest-django==4.14.0

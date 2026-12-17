@@ -21,6 +21,10 @@
 #      sudo RADAR_PUERTO=8605 bash 14-app-radar.sh     (otro puerto local)
 #      sudo RADAR_PRUEBAS=no bash 14-app-radar.sh      (omitir la suite de pruebas; solo en emergencias)
 #      sudo RADAR_OLLAMA=si bash 14-app-radar.sh       (buscador de giros semántico con Ollama; ver abajo)
+#      sudo RADAR_ERRORES_ENTORNO=otro bash 14-app-radar.sh   (ambiente en GlitchTip; por defecto maiproject-qa)
+# Errores a GlitchTip (opcional): el DSN del proyecto "radar" de errores.maiproject.cl va en
+#   /opt/maiproject/apps/radar/secretos/sentry_dsn (600). Sin ese archivo no se envía nada. La app quita los datos
+#   personales antes de enviar (radar/errores.py del repositorio, desde la versión que lo incluye).
 # Ollama (opcional, apagado por defecto): contenedor maipu-radar-ollama en la red INTERNA (sin Internet), usuario
 #   10002, raíz de solo lectura, ~1 GB de RAM. El modelo de embeddings se descarga una vez con un contenedor
 #   temporal que sí sale a Internet; después Ollama no tiene salida. Sin Ollama, el buscador funciona en modo léxico.
@@ -57,6 +61,8 @@ IMG_OLLAMA="${RADAR_OLLAMA_IMG:-}"   # obligatoria con RADAR_OLLAMA=si: ollama/o
 MODELO_OLLAMA="${RADAR_OLLAMA_MODELO:-paraphrase-multilingual}"
 MEM_OLLAMA="${RADAR_OLLAMA_MEM:-}"           # por defecto: 1g en modo sombra, 1280m con el semántico activo
 CPUS_OLLAMA="${RADAR_OLLAMA_CPUS:-1}"
+ENTORNO_ERRORES="${RADAR_ERRORES_ENTORNO:-maiproject-qa}"   # ambiente en GlitchTip (sin espacios ni barras)
+[[ $ENTORNO_ERRORES =~ ^[A-Za-z0-9._-]{1,64}$ ]] || { echo "RADAR_ERRORES_ENTORNO no válido: solo letras, números, . _ -"; exit 1; }
 KEEP_ALIVE_OLLAMA="${RADAR_OLLAMA_KEEP_ALIVE:-}"   # por defecto: 5m en modo sombra, -1 con el semántico activo
 GUNICORN_WORKERS="${GUNICORN_WORKERS:-2}"   # VM de 3,8 GB: ~150 MB la app, ~40 MB la base
 GUNICORN_THREADS="${GUNICORN_THREADS:-2}"
@@ -152,6 +158,14 @@ if [[ -f "$SRC/.env" ]]; then echo "El paquete trae .env: se detiene"; exit 1; f
 if grep -rqE 'src="https?://|href="https?://[^"]*\.(js|css)|fonts\.googleapis' "$SRC/web/templates" --include=*.html; then
   echo "Hay recursos externos (CDN) en las plantillas: incompatible con la CSP, se detiene"; exit 1
 fi
+DSN=""; [[ -s $SEC/sentry_dsn ]] && DSN="$(head -n1 "$SEC/sentry_dsn" | tr -d '[:space:]')"
+if [[ -n $DSN ]]; then
+  [[ $DSN =~ ^https://[0-9a-f]+@[A-Za-z0-9.-]+/[0-9]+$ ]] || { echo "$SEC/sentry_dsn no tiene forma de DSN (https://<clave>@<host>/<proyecto>): se detiene"; exit 1; }
+  [[ "$(stat -c %a "$SEC/sentry_dsn")" == 600 ]] || { chmod 600 "$SEC/sentry_dsn"; echo "   $SEC/sentry_dsn quedó con permisos 600"; }
+fi
+if [[ -n $DSN && ! -f "$SRC/radar/errores.py" ]]; then
+  echo "   AVISO: hay DSN de GlitchTip, pero esta versión no trae radar/errores.py: no enviará errores"
+fi
 echo "   $SRC"
 
 ###############################################################################
@@ -180,9 +194,12 @@ GUNICORN_THREADS=${GUNICORN_THREADS}
 TZ=America/Santiago
 RM_OLLAMA_URL=${URL_OLLAMA}
 RM_OLLAMA_MODELO=${MODELO_OLLAMA}
+SENTRY_DSN=${DSN}
+SENTRY_ENVIRONMENT=${ENTORNO_ERRORES}
 EOF
 )
 echo "   $SEC/app.env y $SEC/db.env (600)"
+echo "   GlitchTip: $([[ -n $DSN ]] && echo "DSN presente (ambiente ${ENTORNO_ERRORES})" || echo "sin DSN (poner en $SEC/sentry_dsn y re-ejecutar)")"
 
 ###############################################################################
 echo "== 3. Construir la imagen y probarla =="
@@ -564,6 +581,8 @@ ok "Sistema de archivos de solo lectura (app, base)" \
   "$(docker exec maipu-$APP sh -c 'touch /app/x 2>/dev/null && echo ESCRIBIBLE || echo OK') $(docker exec maipu-$APP-db sh -c 'touch /x 2>/dev/null && echo ESCRIBIBLE || echo OK')"
 ok "Base sin puertos publicados" "$(docker port maipu-$APP-db | grep -q . && echo REVISAR || echo OK)"
 ok "Chequeo de seguridad de Django" "$(docker exec maipu-$APP python manage.py check --deploy 2>&1 | tail -1)"
+ERR_AMB="$(docker exec maipu-$APP python manage.py shell -c 'import sentry_sdk; c = sentry_sdk.get_client(); print(c.options["environment"] if c.dsn else "sin DSN")' 2>/dev/null | tail -1 || true)"
+ok "Errores a GlitchTip (ambiente)" "${ERR_AMB:-no disponible en esta versión}"
 ok "Migraciones pendientes" "$(docker exec maipu-$APP python manage.py migrate --check >/dev/null 2>&1 && echo ninguna || echo HAY)"
 echo
 echo "Listo: https://${HOST}  (versión ${VERSION}; todo el sitio solo IPs autorizadas: ${RADAR_SOLO_IPS})"
