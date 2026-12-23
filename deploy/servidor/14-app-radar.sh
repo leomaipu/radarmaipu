@@ -350,7 +350,25 @@ if [[ "$(psqlapp -c "SELECT to_regclass('public.tramites_documentochecklist') IS
   docker exec maipu-$APP-db pg_dump -U radar -Fc radar >"$RESP"; chmod 600 "$RESP"
   echo "   Respaldo previo: $RESP"
 fi
+# Usuario de solo lectura ditecread (15-usuario-lectura.sh, si está junto a este script): justo ANTES de migrar se
+# cortan sus sesiones en esta base (una transacción abierta en DBeaver trabaría la migración).
+LECTURA="$DIR_SCRIPT/15-usuario-lectura.sh"
+cortar_lectura() { [[ -f $LECTURA ]] && { bash "$LECTURA" --cortar "$APP" || true; }; return 0; }
+cortar_lectura
 "${RUN[@]}" python manage.py migrate --noinput 2>&1 | grep -vE '^\s*$' | tail -3 | sed 's/^/   /'
+# DESPUÉS de migrar: permisos de ditecread al día (las tablas nuevas quedan legibles, sin sus columnas secretas).
+# Si falla, la app sigue publicada: solo se avisa.
+if [[ -f $LECTURA ]]; then
+  if R_LECTURA="$(bash "$LECTURA" --si-existe 2>&1)"; then
+    if grep -q "no está instalado" <<<"$R_LECTURA"; then echo "   Usuario de solo lectura ditecread: no instalado"
+    else echo "   Usuario de solo lectura ditecread: permisos al día (tablas nuevas incluidas)"; fi
+  else
+    echo "   AVISO: 15-usuario-lectura.sh falló (la app quedó publicada). Revisar con: sudo bash $LECTURA"
+    tail -5 <<<"$R_LECTURA" | sed 's/^/      /'
+  fi
+else
+  echo "   Usuario de solo lectura ditecread: 15-usuario-lectura.sh no está junto a este script (permisos no actualizados)"
+fi
 "${RUN[@]}" python manage.py cargar_gis --si-vacia 2>&1 | tail -1 | sed 's/^/   /'
 if [[ $RADAR_OLLAMA == si ]]; then
   docker pull -q "$IMG_OLLAMA" | sed 's/^/   /'
