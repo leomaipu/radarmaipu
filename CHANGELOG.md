@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/leomaipu/radarmaipu/compare/v1.2.0...v1.2.1) (2026-12-31)
+
+
+### Corregido
+
+* **deps:** Django 5.2.20 por CVE-2026-132092 ([4fa2026](https://github.com/leomaipu/radarmaipu/commit/4fa202666f24d62d8924b787db60ccb9073a9c7f))
+* **deps:** Django 5.2.20 por CVE-2026-132092 ([41e8c1c](https://github.com/leomaipu/radarmaipu/commit/41e8c1ccc8e08aa7329a855a367e110873600aa6))
+
 ## [1.2.0](https://github.com/leomaipu/radarmaipu/compare/v1.1.1...v1.2.0) (2026-12-17)
 
 
