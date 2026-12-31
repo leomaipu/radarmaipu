@@ -1,7 +1,7 @@
 # Dependencias directas. requirements.txt (con hashes) se genera con:
 #   podman run --rm -v "$PWD":/w:z -w /w docker.io/library/python:3.12-slim-trixie \
 #     sh -c "pip install -q pip-tools && pip-compile --generate-hashes --strip-extras -q -o requirements.txt requirements.in"
-Django==5.2.19
+Django==5.2.20
 django-ninja==1.7.3
 psycopg[binary]==3.3.8
 httpx==0.28.1
